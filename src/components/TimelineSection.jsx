@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import RegCompare from './RegCompare.jsx';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -113,59 +114,63 @@ export default function TimelineSection() {
   }, []);
 
   return (
-    <section ref={zoneRef} className="eras-scroll-zone">
-      <div className="eras-sticky">
-        <div className="eras-head">
-          <h2 className="section-title">How the machines evolved</h2>
-          <p className="eras-counter tabular">{ERAS[activeIdx].num}</p>
-        </div>
+    <>
+      <section ref={zoneRef} className="eras-scroll-zone">
+        <div className="eras-sticky">
+          <div className="eras-head">
+            <h2 className="section-title">How the machines evolved</h2>
+            <p className="eras-counter tabular">{ERAS[activeIdx].num}</p>
+          </div>
 
-        <div ref={viewportRef} className="eras-viewport">
-          <div ref={trackRef} className="eras-track">
-            {ERAS.map((era, i) => (
-              <article
-                key={era.year}
-                className={`era-card${i === activeIdx ? ' is-active' : ''}`}
-                onClick={() => setActiveIdx(i)}
-              >
-                <div className="era-card-media">
-                  <img
-                    src={era.image}
-                    alt={era.title}
-                    style={{ objectPosition: era.pos }}
-                    className="era-card-img"
-                  />
-                  <div className="era-card-scrim" />
-                  <span className="era-card-num tabular">{era.num}</span>
-                </div>
+          <div ref={viewportRef} className="eras-viewport">
+            <div ref={trackRef} className="eras-track">
+              {ERAS.map((era, i) => (
+                <article
+                  key={era.year}
+                  className={`era-card${i === activeIdx ? ' is-active' : ''}`}
+                  onClick={() => setActiveIdx(i)}
+                >
+                  <div className="era-card-media">
+                    <img
+                      src={era.image}
+                      alt={era.title}
+                      style={{ objectPosition: era.pos }}
+                      className="era-card-img"
+                    />
+                    <div className="era-card-scrim" />
+                    <span className="era-card-num tabular">{era.num}</span>
+                  </div>
 
-                <div className="era-card-body">
-                  <p className="eras-year tabular">{era.year}</p>
-                  <h3 className="eras-title">{era.title}</h3>
-                  <p className="eras-note">{era.note}</p>
+                  <div className="era-card-body">
+                    <p className="eras-year tabular">{era.year}</p>
+                    <h3 className="eras-title">{era.title}</h3>
+                    <p className="eras-note">{era.note}</p>
 
-                  <div className="era-card-stats">
-                    <div>
-                      <span className="eras-stat-label">Power</span>
-                      <span className="eras-stat-val tabular">{era.hp}</span>
-                    </div>
-                    <div>
-                      <span className="eras-stat-label">Min weight</span>
-                      <span className="eras-stat-val tabular">{era.weight}</span>
+                    <div className="era-card-stats">
+                      <div>
+                        <span className="eras-stat-label">Power</span>
+                        <span className="eras-stat-val tabular">{era.hp}</span>
+                      </div>
+                      <div>
+                        <span className="eras-stat-label">Min weight</span>
+                        <span className="eras-stat-val tabular">{era.weight}</span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              ))}
+            </div>
           </div>
-        </div>
 
-        <div className="eras-progress-wrap">
-          <div className="eras-progress">
-            <div ref={progressRef} className="eras-progress-fill" />
+          <div className="eras-progress-wrap">
+            <div className="eras-progress">
+              <div ref={progressRef} className="eras-progress-fill" />
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      <RegCompare />
+    </>
   );
 }

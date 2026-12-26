@@ -1,0 +1,842 @@
+/* Hallmark · v2.0.0 · theme: dark-editorial (F1 Atelier obsidian) · genre: atmospheric · stamp: parts-sticky-v5 */
+/* Critique: locked forged wheel rim in a full-height sticky left column matching Legends choreography; removed unused podium CSS; switched part photo cards to contain framing so embedded diagram labels never crop. */
+
+:root {
+  --px-bg: #08080a;
+  --px-bg-alt: #0d0d11;
+  --px-surface: #121217;
+  --px-surface-hi: #1a1b22;
+  --px-media-bg: #0b0b0f;
+  --px-text: #f4f4f5;
+  --px-soft: rgba(244, 244, 245, 0.86);
+  --px-muted: #a6a6b2;
+  --px-border: rgba(255, 255, 255, 0.11);
+  --px-border-hi: rgba(255, 255, 255, 0.3);
+  --px-accent: #e11d48;
+  --px-accent-soft: rgba(225, 29, 72, 0.22);
+  --px-spot-rim: rgba(212, 218, 232, 0.085);
+  --px-track: rgba(255, 255, 255, 0.18);
+  --px-wire: rgba(255, 255, 255, 0.045);
+  --px-rim-hi: #f6f7f9;
+  --px-rim-mid: #b2b7c2;
+  --px-rim-shade: #4c515d;
+  --px-rim-dark: #16181f;
+  --px-rim-cavity: #23262f;
+  --px-rim-deep: #090a0e;
+  --px-rotor: #343742;
+  --px-rotor-edge: #565b69;
+  --px-caliper-dark: #580d20;
+  --px-glint-hi: rgba(255, 255, 255, 0.2);
+  --px-drawer-scrim: rgba(5, 5, 7, 0.82);
+  --px-shadow: 0 28px 64px rgba(0, 0, 0, 0.65);
+  --px-shadow-card: 0 18px 28px rgba(0, 0, 0, 0.62);
+  --px-shadow-rim: 0 28px 56px rgba(0, 0, 0, 0.72);
+  --px-font-display: 'Cormorant Garamond', Georgia, serif;
+  --px-font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --px-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --rim-size: clamp(380px, 46vw, 600px);
+}
+
+.parts-expo {
+  position: relative;
+  background-color: var(--px-bg-alt);
+  color: var(--px-text);
+  font-family: var(--px-font-body);
+  border-top: 1px solid var(--px-border);
+  border-bottom: 1px solid var(--px-border);
+  overflow-x: clip;
+}
+
+.parts-expo button {
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: inherit;
+  color: inherit;
+}
+
+.parts-expo button:focus-visible {
+  outline: 2px solid var(--px-accent);
+  outline-offset: 3px;
+}
+
+/* Shared rim spin animation */
+.rim-spin-inner {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+}
+
+.rim-spin-inner.is-spinning {
+  animation: rim-free-spin 14s linear infinite;
+}
+
+.rim-spin-inner.is-spinning-slow {
+  animation: rim-free-spin 24s linear infinite;
+}
+
+@keyframes rim-free-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.rim-svg,
+.rim-full-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+
+.rim-full-img {
+  border-radius: 50%;
+}
+
+/* Main two-column sticky grid — align-items: stretch keeps the left rim locked the whole scroll */
+.parts-sticky-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(var(--rim-size) * 0.62) minmax(0, 1fr);
+  align-items: stretch;
+  background-image: radial-gradient(circle at 10% 35%, var(--px-spot-rim) 0%, transparent 45%);
+}
+
+/* Left Sticky Wheel Column */
+.parts-rim-col {
+  position: relative;
+  min-width: 0;
+  height: 100%;
+  align-self: stretch;
+}
+
+.parts-rim-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  padding-top: 3.75rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: clip;
+}
+
+.rim-stage-btn {
+  position: relative;
+  flex: 0 0 var(--rim-size);
+  width: var(--rim-size);
+  height: var(--rim-size);
+  margin-left: calc(var(--rim-size) * -0.42);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  filter: drop-shadow(var(--px-shadow-rim));
+}
+
+.rim-caliper-arc {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.rim-scroll-rotator {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.rim-static-glint {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--px-glint-hi) 0%, transparent 36%, transparent 100%);
+  pointer-events: none;
+}
+
+/* Bottom-left jump controls (sits opposite the bottom-right setup dock) */
+.parts-rim-controls {
+  position: absolute;
+  left: clamp(1.25rem, 3vw, 2.5rem);
+  bottom: 1.5rem;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  width: min(260px, calc(100% - 2rem));
+}
+
+.parts-jump-row {
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+}
+
+.parts-jump-btn {
+  background: none;
+  border: 0;
+  padding: 0.1rem 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--px-muted);
+  cursor: pointer;
+  transition: color 200ms var(--px-ease);
+}
+
+.parts-jump-btn:hover,
+.parts-jump-btn.is-active {
+  color: var(--px-text);
+  font-weight: 600;
+}
+
+.parts-progress {
+  width: 100%;
+  height: 2px;
+  background-color: var(--px-track);
+  overflow: hidden;
+}
+
+.parts-progress-fill {
+  width: 100%;
+  height: 100%;
+  background-color: var(--px-text);
+  transform-origin: left center;
+  transform: scaleX(0.06);
+  will-change: transform;
+}
+
+.parts-rim-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--px-muted);
+}
+
+.parts-rim-active-name {
+  color: var(--px-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Right Flowing Content Column */
+.parts-flow-col {
+  position: relative;
+  min-width: 0;
+  padding: 0 clamp(1.5rem, 5vw, 4.5rem) 4rem clamp(1rem, 3vw, 2.5rem);
+}
+
+.parts-flow-inner {
+  width: 100%;
+  max-width: 820px;
+}
+
+/* Beat 0: Opening Forged Magnesium & Grade 5 Titanium (matches reference framing) */
+.parts-intro-beat {
+  position: relative;
+  min-height: 92svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 6rem 0 4rem;
+  border-bottom: 1px solid var(--px-border);
+  overflow: clip;
+}
+
+.parts-watermark {
+  position: absolute;
+  right: 0;
+  top: 52%;
+  transform: translateY(-50%);
+  margin: 0;
+  z-index: 0;
+  font-family: var(--px-font-display);
+  font-size: clamp(4.8rem, 11vw, 9.2rem);
+  font-weight: 600;
+  line-height: 0.88;
+  letter-spacing: -0.03em;
+  color: var(--px-text);
+  opacity: 0.055;
+  user-select: none;
+  pointer-events: none;
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+
+.parts-intro-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 540px;
+}
+
+.parts-material-heading {
+  margin: 0;
+  font-family: var(--px-font-display);
+  font-size: clamp(2.35rem, 4.5vw, 3.85rem);
+  font-weight: 500;
+  line-height: 1.03;
+  letter-spacing: -0.02em;
+  color: var(--px-text);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.parts-material-desc {
+  margin: 1.15rem 0 1.5rem;
+  font-size: 1rem;
+  line-height: 1.62;
+  color: var(--px-soft);
+  max-width: 44ch;
+}
+
+.parts-spec-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  padding: 1rem 0;
+  margin-bottom: 1.75rem;
+  border-top: 1px solid var(--px-border);
+  border-bottom: 1px solid var(--px-border);
+}
+
+.parts-spec-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.parts-spec-val {
+  font-family: var(--px-font-display);
+  font-size: 1.55rem;
+  font-weight: 500;
+  line-height: 1.05;
+  color: var(--px-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.parts-spec-key {
+  font-size: 0.875rem;
+  color: var(--px-muted);
+}
+
+.parts-material-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.parts-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--px-surface-hi);
+  border: 1px solid var(--px-border-hi);
+  border-radius: 0;
+  padding: 0.78rem 1.85rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--px-text);
+  cursor: pointer;
+  transition: border-color 240ms var(--px-ease), background-color 240ms var(--px-ease), box-shadow 260ms var(--px-ease);
+}
+
+.parts-action-btn:hover,
+.parts-action-btn:focus-visible {
+  border-color: var(--px-accent);
+  background-color: var(--px-surface);
+  box-shadow: 0 0 0 1px var(--px-accent), 0 0 22px var(--px-accent-soft);
+}
+
+.parts-spin-toggle {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--px-border-hi);
+  padding: 0.35rem 0;
+  font-size: 0.875rem;
+  color: var(--px-muted);
+  cursor: pointer;
+  transition: color 200ms var(--px-ease), border-color 200ms var(--px-ease);
+}
+
+.parts-spin-toggle:hover,
+.parts-spin-toggle:focus-visible {
+  color: var(--px-text);
+  border-color: var(--px-accent);
+}
+
+/* Flowing Part Cards (01 / 06 through 06 / 06) */
+.parts-flow-card {
+  padding: clamp(3.5rem, 7vw, 5.5rem) 0;
+  border-bottom: 1px solid var(--px-border);
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.parts-flow-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.875rem;
+}
+
+.parts-flow-num {
+  color: var(--px-soft);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+
+.parts-flow-stat {
+  color: var(--px-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.parts-flow-title {
+  margin: 0;
+  font-family: var(--px-font-display);
+  font-size: clamp(2rem, 3.6vw, 3.1rem);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: var(--px-text);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+/* Contain framing prevents embedded text labels on tyres.png from cropping */
+.parts-media-frame {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  padding: 0;
+  background-color: var(--px-media-bg);
+  border: 1px solid var(--px-border);
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: var(--px-shadow);
+  transition: border-color 260ms var(--px-ease);
+}
+
+.parts-media-frame:hover,
+.parts-media-frame:focus-visible {
+  border-color: var(--px-border-hi);
+}
+
+.parts-media-frame img,
+.parts-media-frame svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  transition: transform 640ms var(--px-ease);
+}
+
+.parts-media-frame:hover img {
+  transform: scale(1.03);
+}
+
+.parts-flow-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.parts-flow-desc {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.62;
+  color: var(--px-muted);
+  max-width: 46ch;
+}
+
+/* Exploded Wheel Assembly Beat (still paired with the sticky left rim!) */
+.parts-assembly-beat {
+  padding: clamp(4rem, 7vw, 6rem) 0 3rem;
+}
+
+.parts-assembly-heading {
+  margin: 0 0 2.5rem;
+  font-family: var(--px-font-display);
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  font-weight: 500;
+  line-height: 1.06;
+  color: var(--px-text);
+  max-width: 17ch;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.asm-scroll-wrap {
+  overflow-x: auto;
+  padding-bottom: 1rem;
+}
+
+.asm-stage {
+  position: relative;
+  min-width: 640px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem;
+  padding: 0.75rem 0 1.5rem;
+}
+
+.asm-axis {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: calc(1.5rem + 78px);
+  border-top: 1.5px dashed var(--px-border-hi);
+  pointer-events: none;
+}
+
+.asm-layer {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  transition: transform 280ms var(--px-ease), opacity 220ms var(--px-ease);
+}
+
+.asm-layer:hover,
+.asm-layer:focus-visible {
+  transform: translateY(-6px);
+}
+
+.asm-label {
+  font-size: 0.875rem;
+  color: var(--px-soft);
+  margin-bottom: 0.5rem;
+  white-space: nowrap;
+}
+
+.asm-layer:hover .asm-label {
+  color: var(--px-text);
+}
+
+.asm-stem {
+  position: relative;
+  width: 1px;
+  height: 30px;
+  background-color: var(--px-border-hi);
+  margin-bottom: 0.85rem;
+}
+
+.asm-stem::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: -3.5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--px-accent);
+}
+
+.asm-piece {
+  height: 156px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.asm-duct {
+  width: 78px;
+  height: 132px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--px-surface-hi) 0%, var(--px-rim-deep) 100%);
+  border: 2px solid var(--px-rim-shade);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--px-shadow-card);
+}
+
+.asm-duct-inner {
+  width: 36px;
+  height: 64px;
+  border-radius: 50%;
+  background-color: var(--px-bg);
+  border: 1.5px solid var(--px-border-hi);
+}
+
+.asm-disc {
+  width: 82px;
+  height: 136px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle at 50% 50%, var(--px-rotor) 0 4px, var(--px-rim-dark) 4px 10px);
+  border: 2.5px solid var(--px-rim-mid);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--px-shadow-card);
+}
+
+.asm-disc-hat {
+  width: 38px;
+  height: 66px;
+  border-radius: 50%;
+  background-color: var(--px-bg);
+  border: 3px solid var(--px-accent);
+}
+
+.asm-barrel {
+  position: relative;
+  width: 118px;
+  height: 136px;
+  background: linear-gradient(180deg, var(--px-rim-hi) 0%, var(--px-rim-shade) 46%, var(--px-rim-deep) 68%, var(--px-rim-mid) 100%);
+  border-radius: 40% / 50%;
+  box-shadow: var(--px-shadow-card);
+}
+
+.asm-barrel-cap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 56px;
+  border-radius: 50%;
+  border: 2.5px solid var(--px-rim-hi);
+}
+
+.asm-barrel-cap.is-back {
+  left: 0;
+  border-color: var(--px-rim-mid);
+}
+
+.asm-barrel-cap.is-front {
+  right: 0;
+  background-color: var(--px-bg);
+  opacity: 0.78;
+}
+
+.asm-rim-tilt {
+  width: 142px;
+  height: 142px;
+  transform: perspective(720px) rotateY(-46deg);
+  filter: drop-shadow(var(--px-shadow-rim));
+}
+
+.asm-nut {
+  position: relative;
+  width: 52px;
+  height: 44px;
+  background: linear-gradient(180deg, var(--px-accent) 0%, var(--px-caliper-dark) 100%);
+  border: 1.5px solid var(--px-rim-hi);
+  border-radius: 18% / 50%;
+  box-shadow: var(--px-shadow-card);
+}
+
+.asm-nut-face {
+  position: absolute;
+  right: -1px;
+  top: -1px;
+  bottom: -1px;
+  width: 22px;
+  border-radius: 50%;
+  background-color: var(--px-rim-deep);
+  border: 2px solid var(--px-rim-mid);
+}
+
+/* Slide-over Live Lab Drawer */
+.part-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background-color: var(--px-drawer-scrim);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 280ms var(--px-ease);
+}
+
+.part-drawer-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.part-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(600px, 95%);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  background-color: var(--px-surface);
+  border-left: 1px solid var(--px-border);
+  padding: 1.5rem clamp(1.25rem, 4vw, 2.25rem) 2.5rem;
+  transform: translate3d(100%, 0, 0);
+  transition: transform 420ms var(--px-ease);
+}
+
+.part-drawer-backdrop.is-open .part-drawer {
+  transform: translate3d(0, 0, 0);
+}
+
+.part-drawer-rim {
+  position: absolute;
+  top: -70px;
+  right: -75px;
+  width: 220px;
+  aspect-ratio: 1 / 1;
+  opacity: 0.14;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.part-drawer-top,
+.part-drawer-media,
+.part-drawer-stat,
+.part-drawer-title,
+.part-drawer-desc {
+  position: relative;
+  z-index: 1;
+}
+
+.part-drawer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.part-drawer-code {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--px-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.part-close-btn {
+  background-color: var(--px-surface-hi);
+  border: 1px solid var(--px-border-hi);
+  border-radius: 0;
+  padding: 0.45rem 1.15rem;
+  font-size: 0.875rem;
+  color: var(--px-text);
+  cursor: pointer;
+  transition: border-color 200ms var(--px-ease);
+}
+
+.part-close-btn:hover,
+.part-close-btn:focus-visible {
+  border-color: var(--px-accent);
+}
+
+.part-drawer-media {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 210px;
+  border-radius: 10px;
+  overflow: hidden;
+  background-color: var(--px-media-bg);
+  border: 1px solid var(--px-border);
+  margin-bottom: 1.15rem;
+}
+
+.part-drawer-media img,
+.part-drawer-media svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+
+.part-drawer-stat {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--px-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.part-drawer-title {
+  margin: 0.3rem 0 0;
+  font-family: var(--px-font-display);
+  font-size: clamp(1.9rem, 3vw, 2.5rem);
+  font-weight: 500;
+  color: var(--px-text);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.part-drawer-desc {
+  margin: 0.6rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--px-soft);
+}
+
+/* Narrow panes & Mobile */
+@media (max-width: 900px) {
+  .parts-sticky-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .parts-rim-sticky {
+    position: relative;
+    height: auto;
+    padding: 3.5rem 1.25rem 2rem;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  .rim-stage-btn {
+    --rim-size: min(290px, 82%);
+    margin-left: 0;
+  }
+
+  .parts-rim-controls {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    width: min(320px, 100%);
+  }
+
+  .parts-flow-col {
+    padding: 0 clamp(1.25rem, 4vw, 3rem) 3.5rem;
+  }
+
+  .parts-intro-beat {
+    min-height: auto;
+    padding: 2rem 0 3.5rem;
+  }
+
+  .parts-watermark {
+    display: none;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .rim-spin-inner.is-spinning,
+  .rim-spin-inner.is-spinning-slow {
+    animation: none !important;
+  }
+}

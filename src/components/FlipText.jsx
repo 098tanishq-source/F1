@@ -17,7 +17,7 @@ export default function FlipText({ children, className = '' }) {
   const words = text.split(' ');
   const isSingleWord = words.length === 1;
   const tokens = isSingleWord ? Array.from(text) : words;
-  const stepMs = isSingleWord ? 24 : 58;
+  const stepMs = isSingleWord ? 48 : 110;
 
   return (
     <span
