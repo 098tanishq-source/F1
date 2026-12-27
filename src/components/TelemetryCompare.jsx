@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import FlipText from './FlipText.jsx';
 
+const BASE = import.meta.env.BASE_URL;
+
 const TOTAL_DIST = 260;
 const STEP_M = 2;
 const PLOT_LEFT = 42;
@@ -15,79 +17,121 @@ const V_MAX = 320;
 const DRIVER_SPECS = [
   {
     id: 'hamilton',
-    name: 'Lewis Hamilton',
-    short: 'Hamilton',
+    name: 'Sir Lewis Hamilton',
+    short: 'Sir Lewis Hamilton',
+    team: 'Mercedes-AMG Petronas F1 Team',
+    teamShort: 'MERCEDES-AMG PETRONAS',
+    teamColor: '#00D2BE',
+    teamGlow: 'rgba(0, 210, 190, 0.18)',
+    trophyTitle: '2020 Turkish GP',
+    trophySubtitle: '7th World Drivers Championship · Istanbul Park',
+    trophyImage: `${BASE}trophies/LHWDC.jpg`,
     topKmh: 299,
-    brakeStart: 46,
-    apexM: 178,
-    apexKmh: 79,
-    throttleM: 200,
-    exitKmh: 186,
+    brakeStart: 50,
+    apexM: 184,
+    apexKmh: 84,
+    throttleM: 204,
+    exitKmh: 194,
     blip: false,
-    note: 'Smooth trail-braking deeper into the apex lets Hamilton carry higher minimum corner speed.',
+    note: 'Smooth trail-braking deeper into the apex lets Sir Lewis Hamilton carry higher minimum corner speed (84 km/h) and a cleaner exit.',
   },
   {
     id: 'verstappen',
     name: 'Max Verstappen',
-    short: 'Verstappen',
-    topKmh: 299,
-    brakeStart: 42,
-    apexM: 176,
-    apexKmh: 77,
-    throttleM: 202,
-    exitKmh: 185,
+    short: 'Max Verstappen',
+    team: 'Oracle Red Bull Racing',
+    teamShort: 'ORACLE RED BULL RACING',
+    teamColor: '#DC0000',
+    teamGlow: 'rgba(220, 0, 0, 0.18)',
+    trophyTitle: '2024 Las Vegas GP',
+    trophySubtitle: '4th World Drivers Championship · Las Vegas Strip',
+    trophyImage: `${BASE}trophies/MVWDC.jpg`,
+    topKmh: 303,
+    brakeStart: 36,
+    apexM: 170,
+    apexKmh: 72,
+    throttleM: 194,
+    exitKmh: 182,
     blip: false,
-    note: 'Slightly earlier initial brake hit sets up a rotated nose and quick exit surge.',
+    note: 'Earlier, harder braking with a sharper V-line dips Max Verstappen to 72 km/h at the apex before rotating early onto the straight.',
   },
   {
     id: 'schumacher',
     name: 'Michael Schumacher',
-    short: 'Schumacher',
+    short: 'Michael Schumacher',
+    team: 'Scuderia Ferrari',
+    teamShort: 'SCUDERIA FERRARI',
+    teamColor: '#FF2800',
+    teamGlow: 'rgba(255, 40, 0, 0.16)',
+    trophyTitle: '2004 Belgian GP',
+    trophySubtitle: '7th World Drivers Championship · Spa-Francorchamps',
+    trophyImage: `${BASE}trophies/MSWDCjpg.jpg`,
     topKmh: 298,
-    brakeStart: 48,
-    apexM: 177,
+    brakeStart: 54,
+    apexM: 176,
     apexKmh: 79,
-    throttleM: 199,
-    exitKmh: 187,
+    throttleM: 196,
+    exitKmh: 191,
     blip: false,
-    note: 'Late hard braking and sharp V-shaped rotation get the car pointed straight early.',
+    note: 'Late hard braking and decisive rotation get the car pointed straight early.',
   },
   {
     id: 'senna',
     name: 'Ayrton Senna',
-    short: 'Senna',
-    topKmh: 296,
-    brakeStart: 44,
-    apexM: 175,
-    apexKmh: 76,
+    short: 'Ayrton Senna',
+    team: 'McLaren Honda',
+    teamShort: 'McLAREN HONDA',
+    teamColor: '#FF8000',
+    teamGlow: 'rgba(255, 128, 0, 0.16)',
+    trophyTitle: '1991 Japanese GP',
+    trophySubtitle: '3rd World Drivers Championship · Suzuka',
+    trophyImage: `${BASE}trophies/ASWDC.jpg`,
+    topKmh: 295,
+    brakeStart: 42,
+    apexM: 172,
+    apexKmh: 75,
     throttleM: 198,
-    exitKmh: 182,
+    exitKmh: 185,
     blip: true,
-    note: 'Distinct mid-corner throttle blips keep the 1988 turbo spooled before full exit gas.',
+    note: 'Distinct mid-corner throttle blips keep the turbo spooled before full exit gas.',
   },
   {
     id: 'vettel',
     name: 'Sebastian Vettel',
-    short: 'Vettel',
+    short: 'Sebastian Vettel',
+    team: 'Red Bull Racing',
+    teamShort: 'RED BULL RACING',
+    teamColor: '#3671C6',
+    teamGlow: 'rgba(54, 113, 198, 0.16)',
+    trophyTitle: '2013 Indian GP',
+    trophySubtitle: '4th World Drivers Championship · Buddh International',
+    trophyImage: `${BASE}trophies/SVWDC.jpg`,
     topKmh: 297,
     brakeStart: 45,
-    apexM: 179,
+    apexM: 180,
     apexKmh: 78,
-    throttleM: 200,
-    exitKmh: 184,
+    throttleM: 201,
+    exitKmh: 187,
     blip: false,
     note: 'Clean single braking pulse built around high-downforce rear stability.',
   },
   {
     id: 'raikkonen',
     name: 'Kimi Räikkönen',
-    short: 'Räikkönen',
+    short: 'Kimi Räikkönen',
+    team: 'Scuderia Ferrari',
+    teamShort: 'SCUDERIA FERRARI',
+    teamColor: '#E11D48',
+    teamGlow: 'rgba(225, 29, 72, 0.16)',
+    trophyTitle: '2007 Brazilian GP',
+    trophySubtitle: '1st World Drivers Championship · Interlagos',
+    trophyImage: `${BASE}trophies/KRWDC.jpg`,
     topKmh: 296,
-    brakeStart: 43,
-    apexM: 177,
-    apexKmh: 77,
-    throttleM: 203,
-    exitKmh: 183,
+    brakeStart: 40,
+    apexM: 178,
+    apexKmh: 76,
+    throttleM: 205,
+    exitKmh: 184,
     blip: false,
     note: 'Gentle steering input with gradual braking release keeps tyres calm across the apex.',
   },
@@ -104,41 +148,32 @@ function yForSpeed(v) {
 
 function computeProfile(spec) {
   const pts = [];
-  let brakeEnd = spec.apexM;
-  let foundCoast = false;
+  // Inflection points synced directly to the plotted speed curve:
+  // Braking: initial deceleration (brakeStart) until just before apex (apexM - 10)
+  // Entry / Exit: centered around minimum apex speed (apexM - 10 to throttleM)
+  // Full Throttle: begins strictly after the apex (throttleM to 260m)
+  const brakeEnd = Math.max(spec.brakeStart + 18, spec.apexM - 10);
 
   for (let d = 0; d <= TOTAL_DIST; d += STEP_M) {
     let v = spec.topKmh;
-    let phase = 'throttle';
-
     if (d <= spec.brakeStart) {
       v = spec.topKmh;
-      phase = 'throttle';
     } else if (d <= spec.apexM) {
       const u = (d - spec.brakeStart) / (spec.apexM - spec.brakeStart);
       v = spec.apexKmh + (spec.topKmh - spec.apexKmh) * (1 - u) ** 1.48;
-      phase = u < 0.72 ? 'brake' : 'coast';
-      if (!foundCoast && phase === 'coast') {
-        brakeEnd = d;
-        foundCoast = true;
-      }
       if (spec.blip && u > 0.55 && u < 0.9) {
         v += 3.2 * Math.sin(((u - 0.55) / 0.35) * Math.PI * 4);
       }
     } else if (d <= spec.throttleM) {
       const u = (d - spec.apexM) / (spec.throttleM - spec.apexM);
-      v = spec.apexKmh + 13 * u ** 1.1;
-      phase = 'coast';
+      v = spec.apexKmh + 12 * u ** 1.1;
     } else {
       const u = (d - spec.throttleM) / (TOTAL_DIST - spec.throttleM);
-      v = spec.apexKmh + 13 + (spec.exitKmh - (spec.apexKmh + 13)) * u ** 0.76;
-      phase = 'throttle';
+      v = spec.apexKmh + 12 + (spec.exitKmh - (spec.apexKmh + 12)) * u ** 0.76;
     }
-
-    pts.push({ d, v, phase, t: 0 });
+    pts.push({ d, v, t: 0 });
   }
 
-  // Trapezoidal time integration: t += ds / (v_avg_ms)
   for (let i = 1; i < pts.length; i += 1) {
     const vAvgMs = ((pts[i - 1].v + pts[i].v) * 0.5) / 3.6;
     pts[i].t = pts[i - 1].t + STEP_M / vAvgMs;
@@ -179,6 +214,52 @@ function sampleAt(profile, frac) {
   };
 }
 
+function TrophyCard({ spec }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [spec.trophyImage]);
+
+  return (
+    <div
+      className="tel-trophy-card"
+      style={{ '--driver-color': spec.teamColor, '--driver-glow': spec.teamGlow }}
+    >
+      <div className="tel-trophy-visual">
+        {spec.trophyImage && !imgFailed ? (
+          <img
+            src={spec.trophyImage}
+            alt={spec.trophyTitle}
+            onError={() => setImgFailed(true)}
+            className="tel-trophy-img"
+            loading="lazy"
+          />
+        ) : (
+          <svg viewBox="0 0 64 64" className="tel-trophy-svg" aria-hidden="true">
+            <path
+              d="M18 12 H46 V22 C46 31 39 38 32 38 C25 38 18 31 18 22 Z"
+              fill="none"
+              stroke="var(--driver-color)"
+              strokeWidth="2.8"
+            />
+            <path d="M18 16 H11 C11 24 14 28 19 29" fill="none" stroke="var(--driver-color)" strokeWidth="2.4" />
+            <path d="M46 16 H53 C53 24 50 28 45 29" fill="none" stroke="var(--driver-color)" strokeWidth="2.4" />
+            <line x1="32" y1="38" x2="32" y2="49" stroke="var(--driver-color)" strokeWidth="3" />
+            <rect x="21" y="49" width="22" height="6" fill="var(--driver-color)" />
+          </svg>
+        )}
+      </div>
+
+      <div className="tel-trophy-copy">
+        <span className="tel-trophy-driver">{spec.name}</span>
+        <strong className="tel-trophy-title">{spec.trophyTitle}</strong>
+        <span className="tel-trophy-sub">{spec.trophySubtitle}</span>
+      </div>
+    </div>
+  );
+}
+
 export default function TelemetryCompare({ onBlindSolved }) {
   const rawClipId = useId();
   const clipId = `tel-clip-${rawClipId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -200,10 +281,8 @@ export default function TelemetryCompare({ onBlindSolved }) {
 
   const faster = profA.totalTime <= profB.totalTime ? profA : profB;
   const totalDelta = Math.abs(profA.totalTime - profB.totalTime);
-  const apexCallout = profA.minPt.v <= profB.minPt.v ? profA.minPt : profB.minPt;
   const maxEntry = Math.max(profA.spec.topKmh, profB.spec.topKmh);
 
-  // Direct DOM refs so Play runs at 60fps with ZERO React re-renders per frame!
   const fracRef = useRef(1);
   const rafRef = useRef(null);
   const clipRectRef = useRef(null);
@@ -225,9 +304,7 @@ export default function TelemetryCompare({ onBlindSolved }) {
       const sB = sampleAt(profB, f);
       const x = xForDist(sA.d);
 
-      if (clipRectRef.current) {
-        clipRectRef.current.setAttribute('width', String(Math.max(0, x)));
-      }
+      if (clipRectRef.current) clipRectRef.current.setAttribute('width', String(Math.max(0, x)));
       if (playheadRef.current) {
         playheadRef.current.setAttribute('x1', x.toFixed(1));
         playheadRef.current.setAttribute('x2', x.toFixed(1));
@@ -240,9 +317,7 @@ export default function TelemetryCompare({ onBlindSolved }) {
         dotBRef.current.setAttribute('cx', x.toFixed(1));
         dotBRef.current.setAttribute('cy', yForSpeed(sB.v).toFixed(1));
       }
-      if (sliderRef.current) {
-        sliderRef.current.value = String(Math.round(f * 1000));
-      }
+      if (sliderRef.current) sliderRef.current.value = String(Math.round(f * 1000));
       if (topSpeedValRef.current) {
         topSpeedValRef.current.textContent = String(Math.round(f > 0.99 ? maxEntry : Math.max(sA.v, sB.v)));
       }
@@ -250,14 +325,12 @@ export default function TelemetryCompare({ onBlindSolved }) {
       if (speedBRef.current) speedBRef.current.textContent = `${Math.round(sB.v)} km/h`;
       if (distRef.current) distRef.current.textContent = `${Math.round(sA.d)} m`;
       if (liveDeltaRef.current) {
-        const dSec = Math.abs(sA.t - sB.t);
-        liveDeltaRef.current.textContent = `${dSec.toFixed(2)}s`;
+        liveDeltaRef.current.textContent = `${Math.abs(sA.t - sB.t).toFixed(2)}s`;
       }
     },
     [profA, profB, maxEntry]
   );
 
-  // Paint full curves cleanly whenever driver matchup changes
   useEffect(() => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     setPlaying(false);
@@ -325,7 +398,15 @@ export default function TelemetryCompare({ onBlindSolved }) {
   const hideWinner = quizMode && guessId === null;
 
   return (
-    <div className="tel-broadcast-wrap">
+    <div
+      className="tel-broadcast-wrap"
+      style={{
+        '--tel-a': profA.spec.teamColor,
+        '--tel-b': profB.spec.teamColor,
+        '--tel-glow-a': profA.spec.teamGlow,
+        '--tel-glow-b': profB.spec.teamGlow,
+      }}
+    >
       <div className="tel-top-controls">
         <div className="tel-pickers">
           <label className="tel-select-label">
@@ -368,15 +449,21 @@ export default function TelemetryCompare({ onBlindSolved }) {
         </button>
       </div>
 
-      {/* Broadcast Panel modeled directly on F1 TV Corner Analysis */}
+      {/* Broadcast Panel with dynamic team livery backdrop */}
       <div className="tel-panel">
         <div className="tel-header-bar">
           <span className="tel-header-title">CORNER ANALYSIS - TURN 1</span>
-          <span className="tel-header-note">Illustrative modeled profiles</span>
+          <span className="tel-header-note">
+            {profA.spec.team} vs {profB.spec.team}
+          </span>
         </div>
 
         <div className="tel-body-grid">
-          {/* Left column: Top Speed + Driver Legend */}
+          <div className="tel-team-watermark" aria-hidden="true">
+            <span>{profA.spec.teamShort}</span>
+            <span>{profB.spec.teamShort}</span>
+          </div>
+
           <div className="tel-left-col">
             <div className="tel-top-speed">
               <span className="tel-kicker">TOP SPEED</span>
@@ -389,18 +476,25 @@ export default function TelemetryCompare({ onBlindSolved }) {
             <div className="tel-legend-stack">
               <div className="tel-driver-row">
                 <span className="tel-bar-a" />
-                <span className="tel-driver-name">{profA.spec.short.toUpperCase()}</span>
-                <span className="tel-live-speed tabular" ref={speedARef}>{Math.round(profA.spec.exitKmh)} km/h</span>
+                <span className="tel-driver-name" style={{ color: profA.spec.teamColor }}>
+                  {profA.spec.name}
+                </span>
+                <span className="tel-live-speed tabular" ref={speedARef}>
+                  {Math.round(profA.spec.exitKmh)} km/h
+                </span>
               </div>
               <div className="tel-driver-row">
                 <span className="tel-bar-b" />
-                <span className="tel-driver-name">{profB.spec.short.toUpperCase()}</span>
-                <span className="tel-live-speed tabular" ref={speedBRef}>{Math.round(profB.spec.exitKmh)} km/h</span>
+                <span className="tel-driver-name" style={{ color: profB.spec.teamColor }}>
+                  {profB.spec.name}
+                </span>
+                <span className="tel-live-speed tabular" ref={speedBRef}>
+                  {Math.round(profB.spec.exitKmh)} km/h
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Center column: Dual Speed Curves + Stacked Braking/Entry/Throttle Phase Bars */}
           <div className="tel-chart-col">
             <svg viewBox="0 0 640 226" className="tel-svg" aria-label="Turn 1 speed comparison and phase bars">
               <defs>
@@ -409,56 +503,65 @@ export default function TelemetryCompare({ onBlindSolved }) {
                 </clipPath>
               </defs>
 
-              {/* Vertical distance guides */}
               {[0, 100, 200, 260].map((dist) => {
                 const x = xForDist(dist);
                 return (
                   <g key={dist}>
                     <line x1={x} y1="22" x2={x} y2="152" stroke="var(--tel-amber)" strokeWidth="1.2" opacity="0.48" />
-                    <text x={x} y="15" textAnchor={dist === 0 ? 'start' : dist === 260 ? 'end' : 'middle'} fill="var(--tel-amber)" fontSize="12" fontWeight="600">
+                    <text
+                      x={x}
+                      y="15"
+                      textAnchor={dist === 0 ? 'start' : dist === 260 ? 'end' : 'middle'}
+                      fill="var(--tel-amber)"
+                      fontSize="12"
+                      fontWeight="600"
+                    >
                       {dist}m
                     </text>
                   </g>
                 );
               })}
 
-              {/* Subtle full guide curves */}
-              <path d={profB.path} fill="none" stroke="var(--tel-b)" strokeWidth="2" opacity="0.22" />
-              <path d={profA.path} fill="none" stroke="var(--tel-a)" strokeWidth="2" opacity="0.22" />
+              <path d={profB.path} fill="none" stroke="var(--tel-b)" strokeWidth="2" opacity="0.24" />
+              <path d={profA.path} fill="none" stroke="var(--tel-a)" strokeWidth="2" opacity="0.24" />
 
-              {/* Track background bars for both drivers */}
               <rect x={PLOT_LEFT} y="166" width={PLOT_W} height="13" fill="var(--tel-bar-bg)" />
               <rect x={PLOT_LEFT} y="200" width={PLOT_W} height="13" fill="var(--tel-bar-bg)" />
 
-              {/* Clipped animated live layer (both curves + both colored phase bars) */}
               <g clipPath={`url(#${clipId})`}>
                 <path d={profB.path} fill="none" stroke="var(--tel-b)" strokeWidth="3.2" strokeLinejoin="round" />
                 <path d={profA.path} fill="none" stroke="var(--tel-a)" strokeWidth="3.2" strokeLinejoin="round" />
 
-                {/* Driver A Phase Bar */}
-                <rect x={xForDist(profA.brakeStart)} y="166" width={xForDist(profA.brakeEnd) - xForDist(profA.brakeStart)} height="13" fill="var(--tel-brake)" />
-                <rect x={xForDist(profA.brakeEnd)} y="166" width={xForDist(profA.throttleStart) - xForDist(profA.brakeEnd)} height="13" fill="var(--tel-coast)" />
-                <rect x={xForDist(profA.throttleStart)} y="166" width={PLOT_RIGHT - xForDist(profA.throttleStart)} height="13" fill="var(--tel-gas)" />
+                <rect x={xForDist(profA.brakeStart)} y="166" width={Math.max(0, xForDist(profA.brakeEnd) - xForDist(profA.brakeStart))} height="13" fill="var(--tel-brake)" />
+                <rect x={xForDist(profA.brakeEnd)} y="166" width={Math.max(0, xForDist(profA.throttleStart) - xForDist(profA.brakeEnd))} height="13" fill="var(--tel-coast)" />
+                <rect x={xForDist(profA.throttleStart)} y="166" width={Math.max(0, PLOT_RIGHT - xForDist(profA.throttleStart))} height="13" fill="var(--tel-gas)" />
 
-                {/* Driver B Phase Bar */}
-                <rect x={xForDist(profB.brakeStart)} y="200" width={xForDist(profB.brakeEnd) - xForDist(profB.brakeStart)} height="13" fill="var(--tel-brake)" />
-                <rect x={xForDist(profB.brakeEnd)} y="200" width={xForDist(profB.throttleStart) - xForDist(profB.brakeEnd)} height="13" fill="var(--tel-coast)" />
-                <rect x={xForDist(profB.throttleStart)} y="200" width={PLOT_RIGHT - xForDist(profB.throttleStart)} height="13" fill="var(--tel-gas)" />
+                <rect x={xForDist(profB.brakeStart)} y="200" width={Math.max(0, xForDist(profB.brakeEnd) - xForDist(profB.brakeStart))} height="13" fill="var(--tel-brake)" />
+                <rect x={xForDist(profB.brakeEnd)} y="200" width={Math.max(0, xForDist(profB.throttleStart) - xForDist(profB.brakeEnd))} height="13" fill="var(--tel-coast)" />
+                <rect x={xForDist(profB.throttleStart)} y="200" width={Math.max(0, PLOT_RIGHT - xForDist(profB.throttleStart))} height="13" fill="var(--tel-gas)" />
               </g>
 
-              {/* Apex minimum speed amber label */}
               <text
-                x={xForDist(apexCallout.d) - 10}
-                y={Math.max(52, yForSpeed(apexCallout.v) - 12)}
-                textAnchor="end"
-                fill="var(--tel-amber)"
-                fontSize="16"
+                x={xForDist(profA.minPt.d) + 8}
+                y={Math.max(46, yForSpeed(profA.minPt.v) - 10)}
+                textAnchor="start"
+                fill="var(--tel-a)"
+                fontSize="12"
                 fontWeight="700"
               >
-                {Math.round(apexCallout.v)} km/h
+                {Math.round(profA.minPt.v)} km/h
+              </text>
+              <text
+                x={xForDist(profB.minPt.d) - 8}
+                y={Math.min(150, yForSpeed(profB.minPt.v) + 16)}
+                textAnchor="end"
+                fill="var(--tel-b)"
+                fontSize="12"
+                fontWeight="700"
+              >
+                {Math.round(profB.minPt.v)} km/h
               </text>
 
-              {/* Shared center phase legend */}
               <g fontSize="10.5" fontWeight="600">
                 <rect x="190" y="185" width="7" height="7" fill="var(--tel-brake)" />
                 <text x="202" y="192" fill="var(--text-soft)">BRAKING</text>
@@ -468,17 +571,18 @@ export default function TelemetryCompare({ onBlindSolved }) {
                 <text x="406" y="192" fill="var(--text-soft)">FULL THROTTLE</text>
               </g>
 
-              {/* Live scrubbing playhead + cursor dots */}
               <line ref={playheadRef} x1={PLOT_RIGHT} y1="22" x2={PLOT_RIGHT} y2="216" stroke="var(--text-primary)" strokeWidth="1.4" opacity="0.85" />
               <circle ref={dotBRef} cx={PLOT_RIGHT} cy={yForSpeed(profB.spec.exitKmh)} r="5" fill="var(--tel-b)" stroke="var(--bg)" strokeWidth="1.5" />
               <circle ref={dotARef} cx={PLOT_RIGHT} cy={yForSpeed(profA.spec.exitKmh)} r="5" fill="var(--tel-a)" stroke="var(--bg)" strokeWidth="1.5" />
             </svg>
           </div>
 
-          {/* Right column: Corner time & winner delta */}
           <div className="tel-right-col">
-            <span className="tel-winner-name">
-              {hideWinner ? 'WHO IS FASTER?' : faster.spec.short.toUpperCase()}
+            <span
+              className="tel-winner-name"
+              style={{ color: hideWinner ? undefined : faster.spec.teamColor }}
+            >
+              {hideWinner ? 'WHO IS FASTER?' : faster.spec.name}
             </span>
             <div className="tel-time-big tabular">
               {hideWinner ? '?.??s' : `${faster.totalTime.toFixed(2)}s`}
@@ -487,14 +591,11 @@ export default function TelemetryCompare({ onBlindSolved }) {
               <span className="tel-delta-num" ref={liveDeltaRef}>
                 {totalDelta.toFixed(2)}s
               </span>
-              <span className="tel-delta-label">
-                {hideWinner ? 'GAP' : 'FASTER'}
-              </span>
+              <span className="tel-delta-label">{hideWinner ? 'GAP' : 'FASTER'}</span>
             </div>
           </div>
         </div>
 
-        {/* Quiz guess row when active */}
         {quizMode && (
           <div className="tel-quiz-strip">
             <span className="blind-prompt">
@@ -505,17 +606,24 @@ export default function TelemetryCompare({ onBlindSolved }) {
                   : `${faster.spec.name} was faster by ${totalDelta.toFixed(2)}s.`}
             </span>
             <div className="seg-group">
-              <button type="button" onClick={() => submitGuess(profA.spec.id)} className={`seg-btn${guessId !== null && faster.spec.id === profA.spec.id ? ' is-active' : ''}`}>
+              <button
+                type="button"
+                onClick={() => submitGuess(profA.spec.id)}
+                className={`seg-btn${guessId !== null && faster.spec.id === profA.spec.id ? ' is-active' : ''}`}
+              >
                 {profA.spec.short}
               </button>
-              <button type="button" onClick={() => submitGuess(profB.spec.id)} className={`seg-btn${guessId !== null && faster.spec.id === profB.spec.id ? ' is-active' : ''}`}>
+              <button
+                type="button"
+                onClick={() => submitGuess(profB.spec.id)}
+                className={`seg-btn${guessId !== null && faster.spec.id === profB.spec.id ? ' is-active' : ''}`}
+              >
                 {profB.spec.short}
               </button>
             </div>
           </div>
         )}
 
-        {/* Playback + Scrub Bar */}
         <div className="tel-playback-bar">
           <button type="button" className="btn-glow corner-play-btn" onClick={togglePlay}>
             <span className="btn-face-clip">
@@ -543,8 +651,14 @@ export default function TelemetryCompare({ onBlindSolved }) {
         </div>
 
         <p className="tel-takeaway">
-          {hideWinner ? 'Scrub or press Play to watch braking points and minimum apex speed.' : faster.spec.note}
+          {hideWinner ? 'Scrub or press Play to watch braking points and apex speed.' : faster.spec.note}
         </p>
+      </div>
+
+      {/* Championship-Clinching Trophy Cards */}
+      <div className="tel-trophies-row">
+        <TrophyCard spec={profA.spec} />
+        <TrophyCard spec={profB.spec} />
       </div>
     </div>
   );

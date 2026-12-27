@@ -1,586 +1,470 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import FlipText from './components/FlipText.jsx';
 
 const BASE = import.meta.env.BASE_URL;
+const MODEL_URL = `${BASE}models/f1-car.glb`;
 
-const SCENE_COLORS = {
-  bg: 0x0e0e13,
-  floor: 0x16171d,
-  gridMain: 0x32343f,
-  gridSub: 0x1f212a,
-  bodyDark: 0x15161b,
-  bodyPaint: 0xf4f4f5,
-  accent: 0xe11d48,
-  activeOk: 0x34d399,
-  dirtyAir: 0xf97316,
-  cleanAir: 0x38bdf8,
-  cleanAirHigh: 0xe4e4e7,
-  rubber: 0x141418,
-  rim: 0x6c707c,
-  helmet: 0xf59e0b,
-  compoundSoft: 0xe11d48,
-  compoundMedium: 0xf59e0b,
-  compoundHard: 0xf4f4f5,
-};
-
-const WHEEL_R_FRONT = 0.36;
-const WHEEL_R_REAR = 0.38;
-
-function compoundColor(comp) {
-  if (comp === 'soft') return SCENE_COLORS.compoundSoft;
-  if (comp === 'hard') return SCENE_COLORS.compoundHard;
-  return SCENE_COLORS.compoundMedium;
+function computeVisibleBox(root) {
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  const temp = new THREE.Box3();
+  root.traverse((obj) => {
+    if (obj.isMesh && obj.visible && obj.geometry) {
+      temp.setFromObject(obj);
+      if (!temp.isEmpty()) box.union(temp);
+    }
+  });
+  return box;
 }
 
-function buildProceduralF1Car() {
-  const root = new THREE.Group();
-  const wheels = [];
-  const sidewallMats = [];
-
-  const paintMat = new THREE.MeshStandardMaterial({
-    color: SCENE_COLORS.bodyPaint,
-    metalness: 0.35,
-    roughness: 0.28,
-  });
-  const carbonMat = new THREE.MeshStandardMaterial({
-    color: SCENE_COLORS.bodyDark,
-    metalness: 0.25,
-    roughness: 0.55,
-  });
-  const accentMat = new THREE.MeshStandardMaterial({
-    color: SCENE_COLORS.accent,
-    metalness: 0.3,
-    roughness: 0.32,
-  });
-  const wingFlapMat = new THREE.MeshStandardMaterial({
-    color: SCENE_COLORS.accent,
-    metalness: 0.25,
-    roughness: 0.3,
-  });
-  const rubberMat = new THREE.MeshStandardMaterial({
-    color: SCENE_COLORS.rubber,
-    metalness: 0.05,
-    roughness: 0.88,
-  });
-  const rimMat = new THREE.MeshStandardMaterial({
-    color: SCENE_COLORS.rim,
-    metalness: 0.72,
-    roughness: 0.26,
-  });
-  const helmetMat = new THREE.MeshStandardMaterial({
-    color: SCENE_COLORS.helmet,
-    metalness: 0.35,
-    roughness: 0.18,
-  });
-
-  // Wheels stay planted strictly with bottom at y = 0
-  const makeWheel = (x, z, r, w) => {
-    const wg = new THREE.Group();
-    wg.position.set(x, r, z);
-
-    const tyreGeo = new THREE.CylinderGeometry(r, r, w, 32);
-    tyreGeo.rotateX(Math.PI / 2);
-    const tyre = new THREE.Mesh(tyreGeo, rubberMat);
-    tyre.castShadow = true;
-    wg.add(tyre);
-
-    const rimGeo = new THREE.CylinderGeometry(r * 0.56, r * 0.56, w + 0.014, 24);
-    rimGeo.rotateX(Math.PI / 2);
-    wg.add(new THREE.Mesh(rimGeo, rimMat));
-
-    const sideMat = new THREE.MeshStandardMaterial({
-      color: SCENE_COLORS.compoundMedium,
-      emissive: 0x000000,
-      roughness: 0.4,
-    });
-    sidewallMats.push(sideMat);
-
-    [-1, 1].forEach((side) => {
-      const ringGeo = new THREE.RingGeometry(r * 0.68, r * 0.76, 32);
-      const ring = new THREE.Mesh(ringGeo, sideMat);
-      ring.position.z = side * (w / 2 + 0.008);
-      if (side < 0) ring.rotation.y = Math.PI;
-      wg.add(ring);
-    });
-
-    root.add(wg);
-    wheels.push(wg);
-  };
-
-  makeWheel(1.7, 0.88, WHEEL_R_FRONT, 0.34);
-  makeWheel(1.7, -0.88, WHEEL_R_FRONT, 0.34);
-  makeWheel(-1.7, 0.86, WHEEL_R_REAR, 0.42);
-  makeWheel(-1.7, -0.86, WHEEL_R_REAR, 0.42);
-
-  // Only the chassis group moves vertically for Ride Height
-  const chassis = new THREE.Group();
-  root.add(chassis);
-
-  // Underfloor carbon plank & diffuser
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(3.45, 0.05, 1.48), carbonMat);
-  floor.position.set(-0.08, 0.025, 0);
-  floor.castShadow = true;
-  floor.receiveShadow = true;
-  chassis.add(floor);
-
-  const diffuser = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.14, 1.0), carbonMat);
-  diffuser.position.set(-1.92, 0.1, 0);
-  diffuser.rotation.z = -0.26;
-  chassis.add(diffuser);
-
-  // Monocoque central tub
-  const tub = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.38, 0.56), paintMat);
-  tub.position.set(0.25, 0.25, 0);
-  tub.castShadow = true;
-  chassis.add(tub);
-
-  // Tapered nose cone
-  const noseGeo = new THREE.ConeGeometry(0.32, 1.9, 6);
-  noseGeo.rotateZ(-Math.PI / 2);
-  noseGeo.scale(1, 0.62, 1.15);
-  const nose = new THREE.Mesh(noseGeo, paintMat);
-  nose.position.set(1.88, 0.24, 0);
-  nose.castShadow = true;
-  chassis.add(nose);
-
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.03, 0.14), accentMat);
-  stripe.position.set(1.45, 0.4, 0);
-  chassis.add(stripe);
-
-  // Sidepods & intakes
-  [-0.5, 0.5].forEach((z) => {
-    const pod = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.3, 0.44), paintMat);
-    pod.position.set(-0.22, 0.24, z);
-    pod.castShadow = true;
-    chassis.add(pod);
-
-    const intake = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 0.34), carbonMat);
-    intake.position.set(0.7, 0.24, z);
-    chassis.add(intake);
-  });
-
-  // Engine cover & shark fin
-  const cover = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.46, 0.38), paintMat);
-  cover.position.set(-0.98, 0.44, 0);
-  cover.rotation.z = 0.16;
-  cover.castShadow = true;
-  chassis.add(cover);
-
-  const airbox = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.24, 0.22), accentMat);
-  airbox.position.set(-0.22, 0.66, 0);
-  chassis.add(airbox);
-
-  const fin = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.36, 0.04), accentMat);
-  fin.position.set(-1.35, 0.64, 0);
-  chassis.add(fin);
-
-  // Cockpit, helmet, and titanium Halo
-  const cockpit = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.14, 0.4), carbonMat);
-  cockpit.position.set(0.22, 0.42, 0);
-  chassis.add(cockpit);
-
-  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.145, 20, 20), helmetMat);
-  helmet.position.set(0.08, 0.56, 0);
-  helmet.castShadow = true;
-  chassis.add(helmet);
-
-  const haloGeo = new THREE.TorusGeometry(0.24, 0.028, 12, 24, Math.PI);
-  haloGeo.rotateX(Math.PI / 2);
-  haloGeo.rotateZ(Math.PI / 2);
-  const halo = new THREE.Mesh(haloGeo, carbonMat);
-  halo.position.set(0.2, 0.58, 0);
-  chassis.add(halo);
-
-  const haloPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.28, 12), carbonMat);
-  haloPillar.position.set(0.47, 0.48, 0);
-  haloPillar.rotation.z = -0.35;
-  chassis.add(haloPillar);
-
-  // Suspension wishbone arms
-  [-1, 1].forEach((s) => {
-    const fArm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.035, 1.38), carbonMat);
-    fArm.position.set(1.66, 0.26, s * 0.16);
-    chassis.add(fArm);
-    const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 1.34), carbonMat);
-    rArm.position.set(-1.66, 0.28, s * 0.14);
-    chassis.add(rArm);
-  });
-
-  // Front Wing Assembly + Pivoting Flap
-  const fwMain = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.035, 1.9), carbonMat);
-  fwMain.position.set(2.58, 0.06, 0);
-  fwMain.castShadow = true;
-  chassis.add(fwMain);
-
-  const frontFlapPivot = new THREE.Group();
-  frontFlapPivot.position.set(2.68, 0.09, 0);
-  const fwFlap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.028, 1.84), wingFlapMat);
-  fwFlap.position.set(-0.12, 0, 0);
-  frontFlapPivot.add(fwFlap);
-  chassis.add(frontFlapPivot);
-
-  [-0.95, 0.95].forEach((z) => {
-    const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.26, 0.04), accentMat);
-    endplate.position.set(2.54, 0.16, z);
-    chassis.add(endplate);
-  });
-
-  // Rear Wing Assembly + Pivoting Upper Flap
-  [-0.5, 0.5].forEach((z) => {
-    const rEndplate = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.62, 0.04), carbonMat);
-    rEndplate.position.set(-2.3, 0.68, z);
-    chassis.add(rEndplate);
-  });
-  const rwMain = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.04, 0.98), carbonMat);
-  rwMain.position.set(-2.22, 0.72, 0);
-  chassis.add(rwMain);
-
-  const rearFlapPivot = new THREE.Group();
-  rearFlapPivot.position.set(-2.14, 0.86, 0);
-  const rwFlap = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.038, 0.96), wingFlapMat);
-  rwFlap.position.set(-0.16, 0, 0);
-  rearFlapPivot.add(rwFlap);
-  chassis.add(rearFlapPivot);
-
-  const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.44, 0.06), carbonMat);
-  pylon.position.set(-2.12, 0.5, 0);
-  chassis.add(pylon);
-
-  return { root, chassis, wheels, frontFlapPivot, rearFlapPivot, wingFlapMat, sidewallMats };
-}
-
-function disposeObjectTree(obj) {
-  obj.traverse((child) => {
-    if (child.geometry) child.geometry.dispose();
-    if (child.material) {
-      if (Array.isArray(child.material)) {
-        child.material.forEach((m) => m.dispose());
-      } else {
-        child.material.dispose();
+function stripStudioBackdrop(root) {
+  root.updateMatrixWorld(true);
+  const meshes = [];
+  root.traverse((obj) => {
+    if (obj.isMesh && obj.geometry) {
+      const box = new THREE.Box3().setFromObject(obj);
+      const size = box.getSize(new THREE.Vector3());
+      const span = Math.max(size.x, size.y, size.z);
+      if (Number.isFinite(span) && span > 0) {
+        meshes.push({ obj, size, span, name: (obj.name || '').toLowerCase() });
       }
     }
   });
+  if (meshes.length <= 1) return;
+
+  const maxSpan = Math.max(...meshes.map((m) => m.span));
+  const sortedSpans = meshes.map((m) => m.span).sort((a, b) => a - b);
+  const p95 = sortedSpans[Math.floor(sortedSpans.length * 0.95)] || maxSpan;
+
+  const toRemove = [];
+  for (const m of meshes) {
+    // Only strip explicit studio backdrops/planes (never the car's own "floor" or main body/chassis)
+    const isExplicitStudio = /backdrop|studio|cyc|cyclorama|infinity|bg_plane|shadow_catcher/.test(m.name);
+    const isGiantPlane =
+      meshes.length > 4 &&
+      m.span >= maxSpan * 0.9 &&
+      m.span > p95 * 2.2;
+    if (isExplicitStudio || isGiantPlane) {
+      toRemove.push(m.obj);
+    }
+  }
+  for (const obj of toRemove) {
+    obj.parent?.remove(obj);
+  }
+}
+
+function applyCleanFallbackMaterials(root) {
+  root.traverse((obj) => {
+    if (!obj.isMesh || !obj.material) return;
+    obj.castShadow = true;
+    obj.receiveShadow = true;
+
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    const name = (obj.name || '').toLowerCase();
+
+    for (const mat of mats) {
+      // Prevent thin single-sided bodywork shells from looking hollow
+      mat.side = THREE.DoubleSide;
+      mat.envMapIntensity = 1.25;
+      if (!mat.map) {
+        if (/tyre|tire|wheel|rubber|rim/.test(name)) {
+          mat.color.setHex(0x16171c);
+          mat.roughness = 0.85;
+          mat.metalness = 0.15;
+        } else if (/wing|accent|red|brake|caliper/.test(name)) {
+          mat.color.setHex(0xe11d48);
+          mat.roughness = 0.35;
+          mat.metalness = 0.35;
+        } else if (/glass|visor|screen/.test(name)) {
+          mat.color.setHex(0x0b1220);
+          mat.roughness = 0.08;
+          mat.metalness = 0.9;
+        } else {
+          mat.color.setHex(0x14203e);
+          mat.roughness = 0.32;
+          mat.metalness = 0.52;
+        }
+        mat.needsUpdate = true;
+      }
+    }
+  });
+}
+
+function normalizeCarModel(scene, targetLength = 5.4) {
+  stripStudioBackdrop(scene);
+  applyCleanFallbackMaterials(scene);
+
+  const box = computeVisibleBox(scene);
+  if (box.isEmpty()) return scene;
+
+  const size = box.getSize(new THREE.Vector3());
+  const maxHoriz = Math.max(size.x, size.z) || 1;
+  const scale = targetLength / maxHoriz;
+  scene.scale.setScalar(scale);
+
+  // Point nose along +X into oncoming wind
+  if (size.z > size.x) {
+    scene.rotation.y = Math.PI / 2;
+  }
+
+  const scaledBox = computeVisibleBox(scene);
+  const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
+  scene.position.x -= scaledCenter.x;
+  scene.position.z -= scaledCenter.z;
+  scene.position.y -= scaledBox.min.y;
+
+  return scene;
+}
+
+function buildFallbackCar() {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x162244, roughness: 0.35, metalness: 0.45 });
+  const redMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.35, metalness: 0.3 });
+  const tyreMat = new THREE.MeshStandardMaterial({ color: 0x141418, roughness: 0.9 });
+
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.48, 1.3), bodyMat);
+  chassis.position.set(0, 0.56, 0);
+  g.add(chassis);
+
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.24, 0.52), redMat);
+  nose.position.set(2.05, 0.42, 0);
+  g.add(nose);
+
+  const fw = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, 1.95), redMat);
+  fw.position.set(2.55, 0.24, 0);
+  g.add(fw);
+
+  const rw = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 1.2), redMat);
+  rw.position.set(-2.3, 1.05, 0);
+  g.add(rw);
+
+  const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.34, 24);
+  wheelGeo.rotateX(Math.PI / 2);
+  [
+    [1.65, 0.36, 0.88],
+    [1.65, 0.36, -0.88],
+    [-1.6, 0.36, 0.92],
+    [-1.6, 0.36, -0.92],
+  ].forEach(([x, y, z]) => {
+    const w = new THREE.Mesh(wheelGeo, tyreMat);
+    w.position.set(x, y, z);
+    g.add(w);
+  });
+
+  return g;
+}
+
+function createFloorTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#0e1015';
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i <= 512; i += 64) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(225,29,72,0.22)';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, 256); ctx.lineTo(512, 256); ctx.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(8, 4);
+  return tex;
 }
 
 export default function WindTunnel({ setup, onChangeSetup, onChallengeSolved }) {
   const mountRef = useRef(null);
   const controlsRef = useRef(null);
   const cameraRef = useRef(null);
-  const triggerRenderRef = useRef(null);
 
-  const [straightMode, setStraightMode] = useState(false);
-  const [dirtyAir, setDirtyAir] = useState(false);
-  const [webglError, setWebglError] = useState(false);
-  const [modelSource, setModelSource] = useState('Built-in 3D model');
+  const [drsOpen, setDrsOpen] = useState(false);
+  const [carAhead, setCarAhead] = useState(false);
+  const [cornerMode, setCornerMode] = useState('straight');
+  const [modelStatus, setModelStatus] = useState('Loading f1-car.glb…');
 
-  const { wingAngle, rideHeight, aeroRule, compound } = setup;
-  const isPorpoising = rideHeight < (aeroRule === 'active2026' ? 10 : 14);
-  const dragCoeff =
-    (straightMode ? (aeroRule === 'active2026' ? 0.24 : 0.3) : 0.62) * wingAngle +
-    (aeroRule === 'active2026' ? -6 : 0);
-  const topSpeed = Math.round(
-    Math.max(285, Math.min(372, 362 - dragCoeff * 0.85 + (straightMode ? 8 : 0) - (dirtyAir ? 4 : 0)))
-  );
-  const wingDf = (straightMode ? (aeroRule === 'active2026' ? 0.48 : 0.62) : 1.0) * (wingAngle * 6.0);
-  const floorDf = (65 - rideHeight) * (aeroRule === 'active2026' ? 6.5 : 8.2);
-  const downforce = Math.round((wingDf + floorDf) * (dirtyAir ? (aeroRule === 'active2026' ? 0.86 : 0.76) : 1.0));
+  const wingAngle = setup?.wingAngle ?? 10;
+  const rideHeight = setup?.rideHeight ?? 25;
 
-  const monzaHit = topSpeed >= 348 && !isPorpoising;
-  const monacoHit = downforce >= 860 && !isPorpoising;
+  const metrics = useMemo(() => {
+    const cornerYaw = cornerMode === 'straight' ? 0 : 1;
+    const baseDownforce = 260 + wingAngle * 6.4 + (60 - rideHeight) * 3.8;
+    const drsFactor = drsOpen ? 0.72 : 1.0;
+    const dirtyFactor = carAhead ? 0.74 : 1.0;
+    const cornerLoss = cornerYaw ? 0.94 : 1.0;
+    const downforce = Math.round(baseDownforce * drsFactor * dirtyFactor * cornerLoss);
 
-  const stateRef = useRef({ wingAngle, rideHeight, aeroRule, straightMode, dirtyAir, isPorpoising, compound });
+    const baseTopSpeed = 362 - wingAngle * 0.48 - (60 - rideHeight) * 0.14;
+    const topSpeed = Math.round(baseTopSpeed + (drsOpen ? 16 : 0) - (cornerYaw ? 42 : 0));
+
+    let stability = 'Stable';
+    if (rideHeight < 18) stability = 'Porpoising';
+    else if (rideHeight < 24 || (carAhead && wingAngle < 25)) stability = 'Sensitive';
+
+    const lateralG = cornerYaw ? ((downforce / 680) * 3.6 + 1.4).toFixed(1) : '0.0';
+    return { downforce, topSpeed, stability, lateralG };
+  }, [wingAngle, rideHeight, drsOpen, carAhead, cornerMode]);
+
+  const liveRef = useRef({ wingAngle, rideHeight, drsOpen, carAhead, cornerMode, metrics });
   useEffect(() => {
-    stateRef.current = { wingAngle, rideHeight, aeroRule, straightMode, dirtyAir, isPorpoising, compound };
-    if (triggerRenderRef.current) triggerRenderRef.current();
-  }, [wingAngle, rideHeight, aeroRule, straightMode, dirtyAir, isPorpoising, compound]);
-
-  useEffect(() => {
-    if (monzaHit && onChallengeSolved) onChallengeSolved('monza');
-    if (monacoHit && onChallengeSolved) onChallengeSolved('monaco');
-  }, [monzaHit, monacoHit, onChallengeSolved]);
-
-  useEffect(() => {
-    const mount = mountRef.current;
-    if (!mount) return undefined;
-
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let renderer;
-    try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    } catch {
-      setWebglError(true);
-      return undefined;
+    liveRef.current = { wingAngle, rideHeight, drsOpen, carAhead, cornerMode, metrics };
+    if (onChallengeSolved && metrics.topSpeed >= 355 && metrics.downforce >= 380) {
+      onChallengeSolved('aeroBalance');
     }
+  }, [wingAngle, rideHeight, drsOpen, carAhead, cornerMode, metrics, onChallengeSolved]);
 
+  useEffect(() => {
+    const container = mountRef.current;
+    if (!container) return undefined;
+
+    const width = container.clientWidth || 960;
+    const height = container.clientHeight || 480;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0c10);
+    scene.fog = new THREE.FogExp2(0x0b0c10, 0.042);
+
+    const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
+    camera.position.set(6.4, 2.9, 6.8);
+    cameraRef.current = camera;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(width, height);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    renderer.domElement.style.touchAction = 'pan-y';
-    mount.appendChild(renderer.domElement);
+    renderer.toneMappingExposure = 1.25;
+    container.innerHTML = '';
+    container.appendChild(renderer.domElement);
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(SCENE_COLORS.bg);
-    scene.fog = new THREE.Fog(SCENE_COLORS.bg, 11, 24);
-
-    const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 60);
-    camera.position.set(4.9, 2.15, 5.2);
-    cameraRef.current = camera;
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTex;
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 0.45, 0);
     controls.enableDamping = true;
-    controls.enableZoom = false;
-    controls.maxPolarAngle = Math.PI * 0.485;
-    controls.minPolarAngle = 0.12;
-    controls.update();
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 3.2;
+    controls.maxDistance = 18;
+    controls.maxPolarAngle = Math.PI * 0.48;
+    controls.target.set(0, 0.6, 0);
     controlsRef.current = controls;
 
-    // Studio Lighting
-    scene.add(new THREE.HemisphereLight(0xf4f4f5, 0x16171d, 0.95));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.0);
-    keyLight.position.set(5, 7, 5);
+    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x18181b, 0.95));
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+    keyLight.position.set(6, 10, 6);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(SCENE_COLORS.accent, 1.35);
-    rimLight.position.set(-5, 3, -4);
+    const rimLight = new THREE.DirectionalLight(0xe11d48, 1.5);
+    rimLight.position.set(-7, 4, -5);
     scene.add(rimLight);
 
-    // Ground Track Plane locked at y = 0
-    const floorMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(36, 36),
-      new THREE.MeshStandardMaterial({ color: SCENE_COLORS.floor, roughness: 0.78, metalness: 0.1 })
+    const floorTex = createFloorTexture();
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(40, 22),
+      new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.72, metalness: 0.18 })
     );
-    floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.position.y = 0;
-    floorMesh.receiveShadow = true;
-    scene.add(floorMesh);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
 
-    const grid = new THREE.GridHelper(28, 28, SCENE_COLORS.gridMain, SCENE_COLORS.gridSub);
-    grid.position.y = 0.002;
-    scene.add(grid);
+    const mainCarGroup = new THREE.Group();
+    const aheadCarGroup = new THREE.Group();
+    aheadCarGroup.position.set(7.6, 0, 0);
+    aheadCarGroup.visible = false;
+    scene.add(mainCarGroup, aheadCarGroup);
 
-    const builtInCar = buildProceduralF1Car();
-    scene.add(builtInCar.root);
+    const fallbackMain = buildFallbackCar();
+    mainCarGroup.add(fallbackMain);
 
-    // Optional real .glb auto-loader (loads only if public/models/f1-car.glb exists)
-    let customModel = null;
-    let customBaseY = 0;
     let disposed = false;
-    let animId = null;
-    let inView = true;
-    let last = performance.now();
+    new GLTFLoader().load(
+      MODEL_URL,
+      (gltf) => {
+        if (disposed) return;
+        const normalized = normalizeCarModel(gltf.scene, 5.4);
+        mainCarGroup.remove(fallbackMain);
+        mainCarGroup.add(normalized);
+        aheadCarGroup.add(normalized.clone(true));
+        setModelStatus('Real 3D F1 car loaded (cenkerturhan)');
+      },
+      undefined,
+      () => {
+        if (disposed) return;
+        aheadCarGroup.add(buildFallbackCar());
+        setModelStatus('Fallback 3D car (check public/models/f1-car.glb)');
+      }
+    );
 
-    // 3D Airflow Streamlines flowing front (+X) to rear (-X)
-    const STREAM_COUNT = 26;
-    const streams = [];
-    for (let i = 0; i < STREAM_COUNT; i += 1) {
-      const z = ((i % 7) - 3) * 0.34;
-      const yBase = 0.25 + Math.floor(i / 7) * 0.34;
-      const pts = Array.from({ length: 14 }, (_, j) => new THREE.Vector3(3.6 - j * 0.55, yBase, z));
-      const geo = new THREE.BufferGeometry().setFromPoints(pts);
-      const mat = new THREE.LineBasicMaterial({
-        color: SCENE_COLORS.cleanAir,
-        transparent: true,
-        opacity: 0.45,
-      });
-      const line = new THREE.Line(geo, mat);
+    const LINE_COUNT = 22;
+    const SEGMENTS = 42;
+    const lines = [];
+    for (let i = 0; i < LINE_COUNT; i += 1) {
+      const zSpread = ((i % 11) - 5) * 0.34;
+      const yBase = i < 11 ? 0.32 + Math.abs(zSpread) * 0.16 : 0.88 + (i % 5) * 0.18;
+      const positions = new Float32Array(SEGMENTS * 3);
+      const colors = new Float32Array(SEGMENTS * 3);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      const line = new THREE.Line(
+        geo,
+        new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.72 })
+      );
       scene.add(line);
-      streams.push({ line, geo, yBase, z, offset: i * 0.6 });
+      lines.push({ geo, positions, colors, zSpread, yBase, phase: i * 0.55 });
     }
 
-    const animate = (now) => {
-      if (disposed) {
-        animId = null;
-        return;
-      }
+    const SPARK_COUNT = 90;
+    const sparkPos = new Float32Array(SPARK_COUNT * 3);
+    const sparkVel = new Float32Array(SPARK_COUNT * 3);
+    for (let i = 0; i < SPARK_COUNT; i += 1) {
+      sparkPos[i * 3] = -0.5 - Math.random() * 4.5;
+      sparkPos[i * 3 + 1] = 0.04 + Math.random() * 0.2;
+      sparkPos[i * 3 + 2] = (Math.random() - 0.5) * 1.4;
+      sparkVel[i * 3] = -4 - Math.random() * 6;
+      sparkVel[i * 3 + 1] = 0.6 + Math.random() * 1.8;
+      sparkVel[i * 3 + 2] = (Math.random() - 0.5) * 0.8;
+    }
+    const sparkGeo = new THREE.BufferGeometry();
+    sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+    const sparks = new THREE.Points(
+      sparkGeo,
+      new THREE.PointsMaterial({
+        color: 0xffa500,
+        size: 0.09,
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    sparks.visible = false;
+    scene.add(sparks);
 
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      const s = stateRef.current;
+    const colFast = new THREE.Color(0x38bdf8);
+    const colMid = new THREE.Color(0xf59e0b);
+    const colSlow = new THREE.Color(0xe11d48);
+    const tmpCol = new THREE.Color();
 
-      // Grounded ride height: chassis raises strictly above y = 0 while tyres stay at y = 0
-      const clearance = 0.055 + ((s.rideHeight - 6) / (55 - 6)) * 0.185;
-      const bounce = s.isPorpoising && !prefersReduced ? Math.sin(now * 0.022) * 0.032 : 0;
-      const chassisY = Math.max(0.04, clearance + bounce);
+    let rafId = 0;
+    const clock = new THREE.Clock();
 
-      builtInCar.chassis.position.y = chassisY;
-      if (customModel) {
-        customModel.position.y = customBaseY + (s.isPorpoising && !prefersReduced ? Math.abs(bounce) : 0);
-      }
+    const animate = () => {
+      rafId = requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+      const t = clock.elapsedTime;
+      const st = liveRef.current;
 
-      if (!prefersReduced) {
-        const wheelSpin = s.straightMode ? 12.5 : 8.5;
-        builtInCar.wheels.forEach((w) => {
-          w.rotation.z -= wheelSpin * dt;
-        });
-        grid.position.x = (grid.position.x - (s.straightMode ? 9.5 : 6.2) * dt) % 1;
-      }
+      floorTex.offset.x += (st.metrics.topSpeed / 360) * dt * 2.1;
+      aheadCarGroup.visible = st.carAhead;
 
-      const ringHex = compoundColor(s.compound);
-      builtInCar.sidewallMats.forEach((m) => m.color.setHex(ringHex));
+      const targetYaw = st.cornerMode === 'left' ? 0.26 : st.cornerMode === 'right' ? -0.26 : 0;
+      mainCarGroup.rotation.y += (targetYaw - mainCarGroup.rotation.y) * Math.min(1, dt * 5);
+      aheadCarGroup.rotation.y = mainCarGroup.rotation.y * 0.85;
 
-      // Negative Z rotation lifts trailing edge up for downforce
-      const rearDeg = s.straightMode ? -3 : -(8 + (s.wingAngle / 100) * 26);
-      const frontDeg =
-        s.aeroRule === 'active2026'
-          ? s.straightMode
-            ? -2
-            : -(6 + (s.wingAngle / 100) * 22)
-          : -(8 + (s.wingAngle / 100) * 16);
+      const squat = Math.min(0.09, Math.max(0, (st.metrics.downforce - 240) / 5000));
+      const bounce = st.rideHeight < 18 ? Math.sin(t * 28) * 0.025 : 0;
+      mainCarGroup.position.y = Math.max(-0.04, -squat + bounce);
 
-      builtInCar.rearFlapPivot.rotation.z = THREE.MathUtils.degToRad(rearDeg);
-      builtInCar.frontFlapPivot.rotation.z = THREE.MathUtils.degToRad(frontDeg);
-      builtInCar.wingFlapMat.color.setHex(s.straightMode ? SCENE_COLORS.activeOk : SCENE_COLORS.accent);
+      const wingFactor = st.wingAngle / 100;
+      const yawSign = st.cornerMode === 'left' ? 1 : st.cornerMode === 'right' ? -1 : 0;
+      const dirtyAmp = st.carAhead ? 0.22 : 0.015;
 
-      const flowTime = now * 0.004 * (s.straightMode ? 1.45 : 1.0);
-      streams.forEach((st) => {
-        const posAttr = st.geo.attributes.position;
-        const colorHex = s.dirtyAir
-          ? SCENE_COLORS.dirtyAir
-          : s.straightMode
-            ? SCENE_COLORS.activeOk
-            : st.yBase < 0.55
-              ? SCENE_COLORS.cleanAir
-              : SCENE_COLORS.cleanAirHigh;
-        st.line.material.color.setHex(colorHex);
-        st.line.material.opacity = s.dirtyAir ? 0.62 : 0.45;
+      for (const l of lines) {
+        const pos = l.positions;
+        const col = l.colors;
+        for (let s = 0; s < SEGMENTS; s += 1) {
+          const u = s / (SEGMENTS - 1);
+          const x = 6.2 - u * 13.4;
+          const overCar = Math.exp(-((x - 0.1) ** 2) / 5.2);
+          const behindWing = x < -2.2 ? Math.min(1, (-2.2 - x) / 3.8) : 0;
 
-        for (let j = 0; j < posAttr.count; j += 1) {
-          const x = 3.8 - j * 0.56 - ((flowTime * 0.3 + st.offset) % 0.56);
-          let y = st.yBase;
-          const overCar = Math.abs(x) < 2.25 && Math.abs(st.z) < 0.95;
-          if (overCar) {
-            const bell = Math.cos((x / 2.25) * (Math.PI / 2));
-            y += bell * (0.28 + (s.wingAngle / 100) * (s.straightMode ? 0.06 : 0.2));
+          let y = l.yBase + overCar * (0.48 + wingFactor * 0.32);
+          y += st.drsOpen && x < -1.8 ? -behindWing * 0.28 : behindWing * wingFactor * 0.44;
+          y = Math.max(0.08, y + Math.sin(t * 9.5 + u * 12 + l.phase) * dirtyAmp * (0.35 + behindWing * 0.9));
+
+          const z =
+            l.zSpread +
+            yawSign * (x < 2 ? (2 - x) * 0.16 : 0) +
+            Math.cos(t * 7 + u * 10 + l.phase) * dirtyAmp * 0.55;
+
+          pos[s * 3] = x;
+          pos[s * 3 + 1] = y;
+          pos[s * 3 + 2] = z;
+
+          if (st.carAhead && behindWing > 0.15) {
+            tmpCol.copy(colMid).lerp(colSlow, Math.min(1, behindWing + wingFactor * 0.3));
+          } else {
+            const slowness = Math.min(1, behindWing * (st.drsOpen ? 0.35 : 0.85) * (0.5 + wingFactor));
+            tmpCol.copy(colFast).lerp(slowness > 0.5 ? colSlow : colMid, slowness);
           }
-          if (s.dirtyAir) {
-            y += Math.sin(x * 2.4 + flowTime + st.offset) * 0.14;
-          }
-          posAttr.setXYZ(j, x, Math.max(0.06, y), st.z);
+          col[s * 3] = tmpCol.r;
+          col[s * 3 + 1] = tmpCol.g;
+          col[s * 3 + 2] = tmpCol.b;
         }
-        posAttr.needsUpdate = true;
-      });
+        l.geo.attributes.position.needsUpdate = true;
+        l.geo.attributes.color.needsUpdate = true;
+      }
+
+      const showSparks = st.rideHeight < 18;
+      sparks.visible = showSparks;
+      if (showSparks) {
+        const p = sparkGeo.attributes.position.array;
+        for (let i = 0; i < SPARK_COUNT; i += 1) {
+          p[i * 3] += sparkVel[i * 3] * dt;
+          p[i * 3 + 1] += sparkVel[i * 3 + 1] * dt;
+          p[i * 3 + 2] += sparkVel[i * 3 + 2] * dt;
+          sparkVel[i * 3 + 1] -= 4.2 * dt;
+          if (p[i * 3] < -5.8 || p[i * 3 + 1] < 0) {
+            p[i * 3] = 0.6 - Math.random() * 1.4;
+            p[i * 3 + 1] = 0.04;
+            p[i * 3 + 2] = (Math.random() - 0.5) * 1.25;
+            sparkVel[i * 3] = -5 - Math.random() * 7;
+            sparkVel[i * 3 + 1] = 0.6 + Math.random() * 1.9;
+            sparkVel[i * 3 + 2] = (Math.random() - 0.5) * 0.9;
+          }
+        }
+        sparkGeo.attributes.position.needsUpdate = true;
+      }
 
       controls.update();
       renderer.render(scene, camera);
-
-      if (!prefersReduced && inView && !disposed) {
-        animId = requestAnimationFrame(animate);
-      } else {
-        animId = null;
-      }
     };
 
-    const scheduleFrame = () => {
-      if (disposed || animId !== null) return;
-      if (!inView && !prefersReduced) return;
-      last = performance.now();
-      animId = requestAnimationFrame(animate);
-    };
+    animate();
 
-    triggerRenderRef.current = prefersReduced ? scheduleFrame : null;
-    if (prefersReduced) {
-      controls.addEventListener('change', scheduleFrame);
-    }
-
-    const resize = () => {
-      const w = mount.clientWidth || 800;
-      const h = mount.clientHeight || 420;
+    const onResize = () => {
+      if (!container) return;
+      const w = container.clientWidth || 960;
+      const h = container.clientHeight || 480;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setSize(w, h, false);
-      if (prefersReduced) scheduleFrame();
+      renderer.setSize(w, h);
     };
-    resize();
-
-    const ro = new ResizeObserver(resize);
-    ro.observe(mount);
-
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        inView = entry.isIntersecting;
-        if (inView && !prefersReduced && animId === null && !disposed) {
-          scheduleFrame();
-        }
-      },
-      { threshold: 0.05 }
-    );
-    io.observe(mount);
-
-    const modelUrl = `${BASE}models/f1-car.glb`;
-    fetch(modelUrl, { method: 'HEAD' })
-      .then((res) => {
-        const type = res.headers.get('content-type') || '';
-        if (!res.ok || type.includes('text/html') || disposed) return;
-        const loader = new GLTFLoader();
-        loader.load(
-          modelUrl,
-          (gltf) => {
-            if (disposed) {
-              disposeObjectTree(gltf.scene);
-              return;
-            }
-            const loaded = gltf.scene;
-            const rawBox = new THREE.Box3().setFromObject(loaded);
-            const size = new THREE.Vector3();
-            rawBox.getSize(size);
-            const longest = Math.max(size.x, size.y, size.z, 0.01);
-            loaded.scale.setScalar(5.0 / longest);
-
-            const normBox = new THREE.Box3().setFromObject(loaded);
-            const center = new THREE.Vector3();
-            normBox.getCenter(center);
-            loaded.position.x -= center.x;
-            loaded.position.z -= center.z;
-            loaded.position.y -= normBox.min.y;
-            customBaseY = loaded.position.y;
-
-            loaded.traverse((obj) => {
-              if (obj.isMesh) {
-                obj.castShadow = true;
-                obj.receiveShadow = true;
-              }
-            });
-
-            builtInCar.root.visible = false;
-            customModel = loaded;
-            scene.add(loaded);
-            setModelSource('Custom 3D .glb loaded');
-            scheduleFrame();
-          },
-          undefined,
-          () => {
-            // Keep built-in procedural car if GLB decoding fails
-          }
-        );
-      })
-      .catch(() => {
-        // Silent fallback when public/models/f1-car.glb is absent
-      });
-
-    // Initial render
-    scheduleFrame();
+    window.addEventListener('resize', onResize);
 
     return () => {
       disposed = true;
-      triggerRenderRef.current = null;
-      if (animId !== null) cancelAnimationFrame(animId);
-      if (prefersReduced) controls.removeEventListener('change', scheduleFrame);
-      io.disconnect();
-      ro.disconnect();
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', onResize);
       controls.dispose();
-      disposeObjectTree(scene);
+      envTex.dispose();
+      pmrem.dispose();
+      floorTex.dispose();
       renderer.dispose();
-      if (renderer.domElement.parentNode === mount) {
-        mount.removeChild(renderer.domElement);
-      }
     };
   }, []);
 
@@ -588,10 +472,9 @@ export default function WindTunnel({ setup, onChangeSetup, onChallengeSolved }) 
     const cam = cameraRef.current;
     const ctrl = controlsRef.current;
     if (!cam || !ctrl) return;
-    const dir = cam.position.clone().sub(ctrl.target);
-    const nextLen = Math.max(3.6, Math.min(11.5, dir.length() * factor));
-    dir.setLength(nextLen);
-    cam.position.copy(ctrl.target).add(dir);
+    const dir = cam.position.clone().sub(ctrl.target).multiplyScalar(factor);
+    const len = Math.max(ctrl.minDistance, Math.min(ctrl.maxDistance, dir.length()));
+    cam.position.copy(ctrl.target).add(dir.setLength(len));
     ctrl.update();
   };
 
@@ -599,87 +482,48 @@ export default function WindTunnel({ setup, onChangeSetup, onChallengeSolved }) 
     const cam = cameraRef.current;
     const ctrl = controlsRef.current;
     if (!cam || !ctrl) return;
-    cam.position.set(4.9, 2.15, 5.2);
-    ctrl.target.set(0, 0.45, 0);
+    cam.position.set(6.4, 2.9, 6.8);
+    ctrl.target.set(0, 0.6, 0);
     ctrl.update();
   };
 
   return (
     <section id="wind-tunnel" className="section-wrap">
-      <div className="systems-head">
-        <div>
-          <h2 className="section-title">Interactive 3D wind tunnel</h2>
-          <p className="section-sub">
-            Drag to rotate around the car. Wheels stay locked on the track while ride height raises only the chassis.
-          </p>
-        </div>
-
-        <div className="seg-group" role="tablist" aria-label="Aerodynamic rule era">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={aeroRule === 'drs'}
-            onClick={() => onChangeSetup({ aeroRule: 'drs' })}
-            className={`seg-btn${aeroRule === 'drs' ? ' is-active' : ''}`}
-          >
-            DRS (2011–2025)
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={aeroRule === 'active2026'}
-            onClick={() => onChangeSetup({ aeroRule: 'active2026' })}
-            className={`seg-btn${aeroRule === 'active2026' ? ' is-active' : ''}`}
-          >
-            2026 Active Aero
-          </button>
-        </div>
-      </div>
-
-      <div className="challenge-row">
-        <div className={`compare-chip${setup.solved.monza ? ' is-ok' : ''}`}>
-          <span className="compare-chip-title">Monza spec {setup.solved.monza ? '— solved' : ''}</span>
-          <span className="compare-chip-val">Hit 348+ km/h with a stable floor</span>
-        </div>
-        <div className={`compare-chip${setup.solved.monaco ? ' is-ok' : ''}`}>
-          <span className="compare-chip-title">Monaco spec {setup.solved.monaco ? '— solved' : ''}</span>
-          <span className="compare-chip-val">Hit 860+ kg modeled downforce, no porpoising</span>
-        </div>
-      </div>
+      <h2 className="section-title">3D Wind Tunnel</h2>
+      <p className="section-sub">
+        Tune wing angle, ride height, DRS, dirty air from a real car ahead, and corner yaw on the live F1 model.
+      </p>
 
       <div className="tunnel-card">
         <div className="tunnel-3d-shell">
-          {webglError ? (
-            <div className="tunnel-fallback">
-              WebGL is unavailable in this browser view. Try opening in Chrome or Brave.
-            </div>
-          ) : (
-            <div ref={mountRef} className="tunnel-3d-canvas" aria-label="3D Formula 1 car wind tunnel" />
-          )}
-
+          <div ref={mountRef} className="tunnel-3d-canvas" />
           <div className="tunnel-3d-bar">
-            <span className="tunnel-3d-hint">Drag to rotate — {modelSource}</span>
+            <span className="tunnel-3d-hint">Drag to rotate — {modelStatus}</span>
             <div className="seg-group">
-              <button type="button" className="seg-btn" onClick={() => zoomCamera(0.84)}>Zoom in</button>
-              <button type="button" className="seg-btn" onClick={() => zoomCamera(1.18)}>Zoom out</button>
+              <button type="button" className="seg-btn" onClick={() => zoomCamera(0.82)}>Zoom in</button>
+              <button type="button" className="seg-btn" onClick={() => zoomCamera(1.22)}>Zoom out</button>
               <button type="button" className="seg-btn" onClick={resetCamera}>Reset</button>
             </div>
           </div>
         </div>
 
-        <div className="telemetry-grid">
+        <div className="telemetry-grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
           <div className="telemetry-cell">
             <div className="telemetry-label">Downforce</div>
-            <div className="telemetry-value tabular">{downforce} kg</div>
+            <div className="telemetry-value tabular">{metrics.downforce} kg</div>
           </div>
           <div className="telemetry-cell">
             <div className="telemetry-label">Top speed</div>
-            <div className="telemetry-value tabular is-green">{topSpeed} km/h</div>
+            <div className="telemetry-value tabular is-green">{metrics.topSpeed} km/h</div>
+          </div>
+          <div className="telemetry-cell">
+            <div className="telemetry-label">Corner load</div>
+            <div className="telemetry-value tabular is-blue">{metrics.lateralG} G</div>
           </div>
           <div className="telemetry-cell">
             <div className="telemetry-label">Floor stability</div>
-            <div className={`telemetry-value ${isPorpoising ? 'is-red' : 'is-blue'}`}>
-              {isPorpoising ? 'Bouncing' : 'Stable'}
+            <div className={`telemetry-value ${metrics.stability === 'Porpoising' ? 'is-red' : 'is-blue'}`}>
+              {metrics.stability}
             </div>
           </div>
         </div>
@@ -693,10 +537,10 @@ export default function WindTunnel({ setup, onChangeSetup, onChallengeSolved }) 
           </div>
           <input
             type="range"
-            min="10"
+            min="0"
             max="100"
             value={wingAngle}
-            onChange={(e) => onChangeSetup({ wingAngle: Number(e.target.value) })}
+            onChange={(e) => onChangeSetup?.({ wingAngle: Number(e.target.value) })}
             className="atelier-slider"
           />
         </label>
@@ -708,41 +552,55 @@ export default function WindTunnel({ setup, onChangeSetup, onChallengeSolved }) 
           </div>
           <input
             type="range"
-            min="6"
-            max="55"
+            min="5"
+            max="60"
             value={rideHeight}
-            onChange={(e) => onChangeSetup({ rideHeight: Number(e.target.value) })}
+            onChange={(e) => onChangeSetup?.({ rideHeight: Number(e.target.value) })}
             className="atelier-slider"
           />
         </label>
 
         <button
           type="button"
-          onClick={() => setStraightMode((v) => !v)}
-          className={`btn-glow btn-drs${straightMode ? ' is-open' : ''}`}
+          className={`btn-glow btn-drs${drsOpen ? ' is-open' : ''}`}
+          onClick={() => setDrsOpen((v) => !v)}
         >
           <span className="btn-face-clip">
-            <FlipText>
-              {aeroRule === 'active2026'
-                ? straightMode
-                  ? 'Straight Mode on'
-                  : 'Corner Mode on'
-                : straightMode
-                  ? 'DRS open'
-                  : 'Open DRS flap'}
-            </FlipText>
+            <FlipText>{drsOpen ? 'Close DRS flap' : 'Open DRS flap'}</FlipText>
           </span>
         </button>
 
         <button
           type="button"
-          onClick={() => setDirtyAir((v) => !v)}
-          className={`btn-glow btn-drs${dirtyAir ? ' is-dirty' : ''}`}
+          className={`btn-glow btn-drs${carAhead ? ' is-dirty' : ''}`}
+          onClick={() => setCarAhead((v) => !v)}
         >
           <span className="btn-face-clip">
-            <FlipText>{dirtyAir ? 'Dirty air active' : 'Add car ahead'}</FlipText>
+            <FlipText>{carAhead ? 'Remove car ahead' : 'Add car ahead'}</FlipText>
           </span>
         </button>
+      </div>
+
+      <div style={{ marginTop: '1rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.85rem' }}>
+        <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>Corner airflow:</span>
+        <div className="seg-group" role="tablist" aria-label="Corner airflow direction">
+          {[
+            { id: 'straight', label: 'Straight' },
+            { id: 'left', label: 'Left corner' },
+            { id: 'right', label: 'Right corner' },
+          ].map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              role="tab"
+              aria-selected={cornerMode === m.id}
+              onClick={() => setCornerMode(m.id)}
+              className={`seg-btn${cornerMode === m.id ? ' is-active' : ''}`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
       </div>
     </section>
   );

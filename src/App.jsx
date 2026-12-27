@@ -17,6 +17,15 @@ gsap.registerPlugin(ScrollTrigger);
 
 const BASE = import.meta.env.BASE_URL;
 
+const WDC_BG = {
+  senna: `${BASE}trophies/ASWDC.jpg`,
+  schumacher: `${BASE}trophies/MSWDCjpg.jpg`,
+  hamilton: `${BASE}trophies/LHWDC.jpg`,
+  verstappen: `${BASE}trophies/MVWDC.jpg`,
+  vettel: `${BASE}trophies/SVWDC.jpg`,
+  raikkonen: `${BASE}trophies/KRWDC.jpg`,
+};
+
 const HERO_WORDS_1 = ['We', 'do', 'not', 'just', 'drive', 'fast.'];
 const HERO_WORDS_2 = ['We', 'bend', 'air.'];
 const TEAMS = ['McLaren', 'Ferrari', 'Mercedes', 'Red Bull', 'Lotus', 'Williams'];
@@ -39,7 +48,6 @@ export default function App() {
   const [partDrawerOpen, setPartDrawerOpen] = useState(false);
   const [activeLegend, setActiveLegend] = useState(0);
   const [archiveDriver, setArchiveDriver] = useState('senna');
-  const [showDock, setShowDock] = useState(true);
 
   const scheduleRefresh = useCallback(() => {
     clearTimeout(refreshTimerRef.current);
@@ -67,13 +75,11 @@ export default function App() {
     [updateSetup]
   );
 
-  // Clear any stale overflow locks left behind by hot reloads
   useEffect(() => {
     document.body.style.overflow = '';
     document.documentElement.classList.remove('lenis-stopped');
   }, []);
 
-  // Main Lenis + GSAP choreography (single ticker loop via autoRaf: false)
   useEffect(() => {
     mountedRef.current = true;
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -170,7 +176,7 @@ export default function App() {
           if (i === 0) {
             gsap.set(`.legend-layer-${i}`, { opacity: 1, scale: 1 });
             gsap.set(`.legend-layer-${i} .legend-media-inner`, { scale: 1 });
-            gsap.set(`.legends-bg-${i}`, { opacity: 0.48 });
+            gsap.set(`.legends-bg-${i}`, { opacity: 0.42 });
           } else {
             gsap.set(`.legend-layer-${i}`, { opacity: 0, scale: 0.44 });
             gsap.set(`.legend-layer-${i} .legend-media-inner`, { scale: 1.24 });
@@ -212,8 +218,8 @@ export default function App() {
             .fromTo(`.legend-layer-${i}`, { opacity: 0 }, { opacity: 1, ease: 'none', duration: 0.16, immediateRender: false }, 0)
             .fromTo(`.legend-layer-${i}`, { scale: 0.44 }, { scale: 1, ease: 'none', duration: 1, immediateRender: false }, 0)
             .fromTo(`.legend-layer-${i} .legend-media-inner`, { scale: 1.24 }, { scale: 1, ease: 'none', duration: 1, immediateRender: false }, 0)
-            .fromTo(`.legends-bg-${i - 1}`, { opacity: 0.48 }, { opacity: 0, ease: 'none', duration: 0.88, immediateRender: false }, 0.08)
-            .fromTo(`.legends-bg-${i}`, { opacity: 0 }, { opacity: 0.48, ease: 'none', duration: 0.88, immediateRender: false }, 0.08);
+            .fromTo(`.legends-bg-${i - 1}`, { opacity: 0.42 }, { opacity: 0, ease: 'none', duration: 0.88, immediateRender: false }, 0.08)
+            .fromTo(`.legends-bg-${i}`, { opacity: 0 }, { opacity: 0.42, ease: 'none', duration: 0.88, immediateRender: false }, 0.08);
         });
       });
 
@@ -290,7 +296,6 @@ export default function App() {
     };
   }, [scheduleRefresh]);
 
-  // Single scroll lock source of truth — inner drawers use data-lenis-prevent so they still scroll smoothly
   useEffect(() => {
     const locked = navOpen || partDrawerOpen;
     if (locked) {
@@ -428,6 +433,9 @@ export default function App() {
             <button type="button" tabIndex={drawerTabIndex} className="drawer-link flip-trigger" onClick={() => scrollTo('legends-stage')}>
               <FlipText>Legends showcase</FlipText>
             </button>
+            <button type="button" tabIndex={drawerTabIndex} className="drawer-link flip-trigger" onClick={() => scrollTo('legends-archive')}>
+              <FlipText>Driver history</FlipText>
+            </button>
             <button type="button" tabIndex={drawerTabIndex} className="drawer-link flip-trigger" onClick={() => scrollTo('wind-tunnel')}>
               <FlipText>Wind tunnel lab</FlipText>
             </button>
@@ -533,7 +541,7 @@ export default function App() {
               {LEGEND_RECORDS.map((item, idx) => (
                 <img
                   key={`bg-${item.id}`}
-                  src={item.image}
+                  src={WDC_BG[item.id] || item.image}
                   alt=""
                   style={{ objectPosition: item.pos }}
                   onError={(e) => {
@@ -688,24 +696,6 @@ export default function App() {
           </div>
         </section>
       </main>
-
-      {scrolled && showDock && (
-        <aside className="setup-dock tabular" aria-label="Active car setup">
-          <span>Wing {setup.wingAngle}%</span>
-          <span>Tyre {setup.compound}</span>
-          <button type="button" className="setup-dock-link" onClick={() => scrollTo('hotlap')}>
-            Drive
-          </button>
-          <button
-            type="button"
-            className="setup-dock-hide"
-            onClick={() => setShowDock(false)}
-            aria-label="Hide setup bar"
-          >
-            Hide
-          </button>
-        </aside>
-      )}
     </div>
   );
 }
