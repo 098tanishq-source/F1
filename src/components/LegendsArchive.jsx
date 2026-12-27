@@ -7,7 +7,7 @@ import './LegendsArchive.css';
 gsap.registerPlugin(ScrollTrigger);
 
 const BASE = import.meta.env.BASE_URL;
-const AUTO_CYCLE_MS = 6000;
+const AUTO_CYCLE_MS = 4000;
 
 export const LEGEND_RECORDS = [
   {
@@ -506,7 +506,7 @@ export default function LegendsArchive({ activeId, onSelect, onBlindSolved }) {
     return () => cancelAnimationFrame(raf);
   }, [showMore]);
 
-  // Silent background cycle timer (no visible badge) — pauses on hover or manual tab click
+  // Silent background cycle timer — pauses on hover or manual tab click
   useEffect(() => {
     if (!autoPlay || hoveredHero || showMore) return undefined;
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
