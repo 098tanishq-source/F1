@@ -329,17 +329,6 @@ export default function App() {
       </div>
 
       <header className={`site-header${scrolled ? ' is-scrolled' : ''}`}>
-        <a
-          href="#hero"
-          className="brand flip-trigger"
-          onClick={(e) => {
-            e.preventDefault();
-            scrollToTarget(0);
-          }}
-        >
-          <FlipText>F1 Atelier</FlipText>
-        </a>
-
         <nav className="site-nav" aria-label="Primary">
           <button type="button" className="nav-link flip-trigger" onClick={() => scrollTo('legends-stage')}>
             <FlipText>Legends</FlipText>

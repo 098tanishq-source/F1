@@ -48,8 +48,6 @@ export default function HeroSection({ liveryId = 'ferrari', onExplore, onOpenHot
 
         <header className="hp-topbar">
           <div className="hp-top-left">
-            <span>F1 Atelier</span>
-            <span className="hp-top-divider" aria-hidden="true" />
             <span>{team.fullName}</span>
           </div>
           <div className="hp-top-right">
