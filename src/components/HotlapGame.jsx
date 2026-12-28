@@ -215,23 +215,6 @@ function normalizeDriveCar(scene, targetLength = 5.0) {
   return scene;
 }
 
-function buildFallbackDriveCar() {
-  const g = new THREE.Group();
-  const body = new THREE.Mesh(
-    new THREE.BoxGeometry(1.6, 0.52, 4.2),
-    new THREE.MeshStandardMaterial({ color: 0x101c3a, roughness: 0.32, metalness: 0.5 })
-  );
-  body.position.y = 0.52;
-  g.add(body);
-  const wing = new THREE.Mesh(
-    new THREE.BoxGeometry(2.1, 0.12, 0.5),
-    new THREE.MeshStandardMaterial({ color: 0xd90429, roughness: 0.35 })
-  );
-  wing.position.set(0, 0.28, 2.2);
-  g.add(wing);
-  return g;
-}
-
 function buildRibbon(curve, samples, halfW, yOffset = 0, uScale = 1, sideOffset = 0) {
   const positions = [];
   const uvs = [];
@@ -378,7 +361,6 @@ function buildTrackEnvironment(scene, curve, samplePts, track) {
   const halfW = track.halfW;
   const barrierDist = halfW + track.barrierOffset;
 
-  // Guardrails & posts matching collision clamp
   const railColor = track.envType === 'street' ? 0xd4d4d8 : 0x9ca3af;
   const railMat = new THREE.MeshStandardMaterial({ color: railColor, roughness: 0.42, metalness: 0.6, side: THREE.DoubleSide });
   scene.add(new THREE.Mesh(buildRibbon(curve, 260, 0.16, 0.92, 1, -barrierDist - 0.35), railMat));
@@ -409,7 +391,6 @@ function buildTrackEnvironment(scene, curve, samplePts, track) {
   }
   scene.add(posts);
 
-  // Scenery per circuit
   if (track.envType === 'forest') {
     const treeCoords = [];
     let attempts = 0;
@@ -448,7 +429,6 @@ function buildTrackEnvironment(scene, curve, samplePts, track) {
     });
     scene.add(trunkMesh, foliageLow, foliageTop);
   } else if (track.envType === 'street') {
-    // Harbor water plane on the south side of Monaco
     const sea = new THREE.Mesh(
       new THREE.PlaneGeometry(340, 140),
       new THREE.MeshStandardMaterial({ color: 0x0c3c5c, roughness: 0.22, metalness: 0.48 })
@@ -457,7 +437,6 @@ function buildTrackEnvironment(scene, curve, samplePts, track) {
     sea.position.set(55, -1.6, 118);
     scene.add(sea);
 
-    // Street-circuit apartment blocks flanking the track
     const bCoords = [];
     let attempts = 0;
     while (bCoords.length < 75 && attempts < 1400) {
@@ -501,7 +480,6 @@ function buildTrackEnvironment(scene, curve, samplePts, track) {
     });
     scene.add(bMesh);
   } else {
-    // Shanghai modern ring arches / light towers & sparse plaza trees
     const archMat = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.35, metalness: 0.55 });
     const startPt = curve.getPointAt(0);
     const startTan = curve.getTangentAt(0).normalize();
@@ -518,7 +496,6 @@ function buildTrackEnvironment(scene, curve, samplePts, track) {
     scene.add(bridge);
   }
 
-  // Main covered grandstand + packed multi-color crowd
   const startPt = curve.getPointAt(0);
   const startTan = curve.getTangentAt(0).normalize();
   const startRight = new THREE.Vector3().crossVectors(startTan, up).normalize();
@@ -578,7 +555,6 @@ function buildTrackEnvironment(scene, curve, samplePts, track) {
   stand.add(standLight);
   scene.add(stand);
 
-  // Pit lane apron, garages & visual pit stop crew
   const pitGroup = new THREE.Group();
   const pitPos = startPt.clone().addScaledVector(startRight, -(halfW + 7.0));
   pitGroup.position.set(pitPos.x, startPt.y, pitPos.z);
@@ -619,7 +595,6 @@ function buildTrackEnvironment(scene, curve, samplePts, track) {
   pitGroup.add(pitLight);
   scene.add(pitGroup);
 
-  // Braking marker boards (150, 100, 50)
   ['150', '100', '50'].forEach((label, idx) => {
     const t = 0.025 + idx * 0.014;
     const p = curve.getPointAt(t);
@@ -635,7 +610,6 @@ function buildTrackEnvironment(scene, curve, samplePts, track) {
     scene.add(board);
   });
 
-  // Trackside floodlight towers
   const lightPoleMat = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.48, metalness: 0.65 });
   const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfff5dc });
   for (let i = 0; i < 12; i += 1) {
@@ -858,8 +832,6 @@ export default function HotlapGame({ setup }) {
     scene.add(gantry);
 
     const carPivot = new THREE.Group();
-    const fallback = buildFallbackDriveCar();
-    carPivot.add(fallback);
     carPivot.position.copy(startPt);
     carPivot.rotation.y = startYaw;
     scene.add(carPivot);
@@ -880,11 +852,12 @@ export default function HotlapGame({ setup }) {
       (gltf) => {
         if (disposed) return;
         const model = normalizeDriveCar(gltf.scene, 5.0);
-        carPivot.remove(fallback);
         carPivot.add(model);
       },
       undefined,
-      () => {}
+      (err) => {
+        console.error('Failed to load f1-car.glb:', err);
+      }
     );
 
     const state = {
