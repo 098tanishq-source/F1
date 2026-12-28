@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import TelemetryCompare from './TelemetryCompare.jsx';
+import { useSmartCutout } from '../utils/cutout.js';
 import './LegendsArchive.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -270,166 +271,11 @@ const VIEW_MODES = [
   { code: '03', label: 'WDC' },
 ];
 
-const cutoutCache = new Map();
-
-function stripWhiteBackdropCanvas(img) {
-  const maxDim = 820;
-  const natW = img.naturalWidth || 1;
-  const natH = img.naturalHeight || 1;
-  const scale = Math.min(1, maxDim / Math.max(natW, natH));
-  const w = Math.max(1, Math.round(natW * scale));
-  const h = Math.max(1, Math.round(natH * scale));
-
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return null;
-
-  ctx.drawImage(img, 0, 0, w, h);
-  const imageData = ctx.getImageData(0, 0, w, h);
-  const data = imageData.data;
-
-  const samples = [];
-  const stepX = Math.max(1, Math.floor(w / 32));
-  const stepY = Math.max(1, Math.floor(h / 32));
-  for (let x = 0; x < w; x += stepX) {
-    const i = x * 4;
-    samples.push([data[i], data[i + 1], data[i + 2]]);
-  }
-  for (let y = 0; y < Math.floor(h * 0.55); y += stepY) {
-    const l = y * w * 4;
-    const r = (y * w + (w - 1)) * 4;
-    samples.push([data[l], data[l + 1], data[l + 2]]);
-    samples.push([data[r], data[r + 1], data[r + 2]]);
-  }
-  const med = (c) => {
-    const v = samples.map((s) => s[c]).sort((a, b) => a - b);
-    return v[Math.floor(v.length / 2)];
-  };
-  const mr = med(0), mg = med(1), mb = med(2);
-  const lum = 0.299 * mr + 0.587 * mg + 0.114 * mb;
-  const sat = Math.max(mr, mg, mb) - Math.min(mr, mg, mb);
-  if (lum < 214 || sat > 26) return null;
-
-  const total = w * h;
-  const visited = new Uint8Array(total);
-  const bg = new Uint8Array(total);
-  const queue = new Int32Array(total);
-  let head = 0, tail = 0;
-
-  const isBg = (p) => {
-    const i = p * 4;
-    const r = data[i], g = data[i + 1], b = data[i + 2];
-    const distSq = (r - mr) ** 2 + (g - mg) ** 2 + (b - mb) ** 2;
-    const maxC = r > g ? (r > b ? r : b) : g > b ? g : b;
-    const minC = r < g ? (r < b ? r : b) : g < b ? g : b;
-    const pSat = maxC - minC;
-    const pLum = 0.299 * r + 0.587 * g + 0.114 * b;
-    return (distSq <= 576 && pSat <= 20) || (pLum >= 240 && pSat <= 14);
-  };
-
-  const seed = (x, y) => {
-    const p = y * w + x;
-    if (!visited[p]) {
-      visited[p] = 1;
-      if (isBg(p)) { bg[p] = 1; queue[tail++] = p; }
-    }
-  };
-  for (let x = 0; x < w; x += 1) { seed(x, 0); seed(x, h - 1); }
-  for (let y = 0; y < h; y += 1) { seed(0, y); seed(w - 1, y); }
-
-  while (head < tail) {
-    const p = queue[head++];
-    const x = p % w, y = (p - x) / w;
-    if (x > 0 && !visited[p - 1]) { visited[p - 1] = 1; if (isBg(p - 1)) { bg[p - 1] = 1; queue[tail++] = p - 1; } }
-    if (x < w - 1 && !visited[p + 1]) { visited[p + 1] = 1; if (isBg(p + 1)) { bg[p + 1] = 1; queue[tail++] = p + 1; } }
-    if (y > 0 && !visited[p - w]) { visited[p - w] = 1; if (isBg(p - w)) { bg[p - w] = 1; queue[tail++] = p - w; } }
-    if (y < h - 1 && !visited[p + w]) { visited[p + w] = 1; if (isBg(p + w)) { bg[p + w] = 1; queue[tail++] = p + w; } }
-  }
-
-  for (let p = 0; p < total; p += 1) {
-    if (bg[p]) data[p * 4 + 3] = 0;
-  }
-
-  for (let y = 1; y < h - 1; y += 1) {
-    for (let x = 1; x < w - 1; x += 1) {
-      const p = y * w + x;
-      if (bg[p]) continue;
-      const adj = bg[p - 1] + bg[p + 1] + bg[p - w] + bg[p + w];
-      if (!adj) continue;
-      const i = p * 4;
-      const r = data[i], g = data[i + 1], b = data[i + 2];
-      const pSat = Math.max(r, g, b) - Math.min(r, g, b);
-      const pLum = 0.299 * r + 0.587 * g + 0.114 * b;
-      if (pLum > 208 && pSat < 26) data[i + 3] = 56;
-      else if (pLum > 175 && pSat < 24 && adj >= 2) {
-        data[i + 3] = 140;
-        data[i] = Math.round(r * 0.72);
-        data[i + 1] = Math.round(g * 0.72);
-        data[i + 2] = Math.round(b * 0.72);
-      }
-    }
-  }
-
-  ctx.putImageData(imageData, 0, 0);
-  return canvas.toDataURL('image/png');
-}
-
-function useBrowserCutout(pngUrl, jpgUrl, fallbackUrl) {
-  const [src, setSrc] = useState('');
-
-  useEffect(() => {
-    let active = true;
-    const candidates = [pngUrl, jpgUrl, fallbackUrl].filter(Boolean);
-
-    const tryLoad = (url) =>
-      new Promise((resolve, reject) => {
-        if (cutoutCache.has(url)) {
-          resolve(cutoutCache.get(url));
-          return;
-        }
-        const img = new Image();
-        img.decoding = 'async';
-        img.onload = () => {
-          let finalUrl = url;
-          if (!url.toLowerCase().endsWith('.png')) {
-            try {
-              const stripped = stripWhiteBackdropCanvas(img);
-              if (stripped) finalUrl = stripped;
-            } catch {
-              finalUrl = url;
-            }
-          }
-          cutoutCache.set(url, finalUrl);
-          resolve(finalUrl);
-        };
-        img.onerror = () => reject(new Error('load-failed'));
-        img.src = url;
-      });
-
-    (async () => {
-      for (const url of candidates) {
-        try {
-          const resolved = await tryLoad(url);
-          if (active) {
-            setSrc(resolved);
-            return;
-          }
-        } catch {
-          // Try next fallback
-        }
-      }
-    })();
-
-    return () => { active = false; };
-  }, [pngUrl, jpgUrl, fallbackUrl]);
-
-  return src;
-}
-
 function BentoHeroVisual({ driver, viewMode }) {
-  const cutoutSrc = useBrowserCutout(driver.cutoutPng, driver.cutoutJpg, driver.image);
+  const cutoutSrc = useSmartCutout(
+    [driver.cutoutPng, driver.cutoutJpg, driver.image],
+    { crop: false, rotateHorizontal: false, maxDim: 820 }
+  );
 
   if (viewMode === 1) {
     return (
@@ -506,7 +352,6 @@ export default function LegendsArchive({ activeId, onSelect, onBlindSolved }) {
     return () => cancelAnimationFrame(raf);
   }, [showMore]);
 
-  // Silent background cycle timer — pauses on hover or manual tab click
   useEffect(() => {
     if (!autoPlay || hoveredHero || showMore) return undefined;
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -525,7 +370,6 @@ export default function LegendsArchive({ activeId, onSelect, onBlindSolved }) {
     return () => window.clearInterval(timer);
   }, [autoPlay, hoveredHero, showMore, viewMode, activeIdx, onSelect]);
 
-  // Subtle ambient background parallax only — keeps the bento grid locked in place
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced || !sectionRef.current) return undefined;
