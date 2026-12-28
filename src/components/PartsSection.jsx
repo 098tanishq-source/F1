@@ -10,9 +10,9 @@ gsap.registerPlugin(ScrollTrigger);
 const BASE = import.meta.env.BASE_URL;
 
 export const TYRE_OPTIONS = [
-  { id: 't1', label: 'Tyre 1', src: `${BASE}parts/tyer.png` },
-  { id: 't2', label: 'Tyre 2', src: `${BASE}parts/tyer-2.png` },
-  { id: 't3', label: 'Tyre 3', src: `${BASE}parts/tyer3.png` },
+  { id: 't1', label: 'Tyre 1', src: `${BASE}parts/tyer.png`, color: '#f4f4f5', textColor: '#09090b' },
+  { id: 't2', label: 'Tyre 2', src: `${BASE}parts/tyer-2.png`, color: '#e11d48', textColor: '#ffffff' },
+  { id: 't3', label: 'Tyre 3', src: `${BASE}parts/tyer3.png`, color: '#facc15', textColor: '#09090b' },
 ];
 
 export const CAR_PARTS = [
@@ -24,7 +24,7 @@ export const CAR_PARTS = [
     summary: 'Eighteen-inch forged magnesium rims wrapped in narrower 2026 slicks channel aero load straight into the asphalt.',
     stat: '18 in rim / Soft, Medium, Hard',
     desc: 'Rim diameter stays 18 inches while tread width trims 25 mm up front and 30 mm at the rear, with teams selecting their wheel supplier.',
-    image: `${BASE}parts/tyres.png`,
+    image: `${BASE}parts/tyers.jpg`,
   },
   {
     id: 'front-wing',
@@ -34,7 +34,7 @@ export const CAR_PARTS = [
     summary: 'Slices clean air first, kicks front-tyre wake away from the floor, and pivots flat on straights to cut drag.',
     stat: 'Active Corner / Straight Mode',
     desc: 'Under 2026 regulations, front and rear wing flaps switch together between Corner Mode for grip and Straight Mode for lower drag.',
-    image: `${BASE}parts/front-wing.png`,
+    image: `${BASE}parts/front-wing.jpg`,
   },
   {
     id: 'rear-wing',
@@ -44,7 +44,7 @@ export const CAR_PARTS = [
     summary: 'Locks down the rear axle under braking and pairs with Overtake Mode electrical deployment within one second.',
     stat: '1.0 s gap detection rule',
     desc: 'Overtake Mode replaces DRS in 2026 by holding full 350 kW electric deployment to 337 km/h when chasing within a second.',
-    image: `${BASE}parts/rear-wing.png`,
+    image: `${BASE}parts/rear-wing.jpg`,
   },
   {
     id: 'floor',
@@ -54,7 +54,7 @@ export const CAR_PARTS = [
     summary: 'Accelerates air beneath the chassis for low-pressure suction without the heavy drag penalty of steep wings.',
     stat: 'Ground effect and ride height',
     desc: 'The 2026 floor narrows by 150 mm to cut downforce sensitivity. Run too low and airflow stalls, triggering porpoising.',
-    image: `${BASE}parts/floor.png`,
+    image: `${BASE}parts/floor.jpg`,
   },
   {
     id: 'power-unit',
@@ -74,7 +74,7 @@ export const CAR_PARTS = [
     summary: 'A Grade 5 titanium Halo bolted onto a carbon survival tub built to absorb massive crash loads around the cockpit.',
     stat: '125 kN static load test',
     desc: 'Crush structures stretch impact duration by milliseconds, cutting peak G-force while the Halo survives two quasi-static 125 kN tests (about 12.75 tonnes-force).',
-    image: `${BASE}parts/halo.png`,
+    image: `${BASE}parts/halo.jpg`,
   },
 ];
 
@@ -106,7 +106,6 @@ function buildWheelCutout(img) {
   const imageData = ctx.getImageData(0, 0, w, h);
   const data = imageData.data;
 
-  // Verify uniform light/white studio background from outer borders
   const samples = [];
   const stepX = Math.max(1, Math.floor(w / 32));
   const stepY = Math.max(1, Math.floor(h / 32));
@@ -156,7 +155,6 @@ function buildWheelCutout(img) {
   for (let x = 0; x < w; x += 1) { seed(x, 0); seed(x, h - 1); }
   for (let y = 0; y < h; y += 1) { seed(0, y); seed(w - 1, y); }
 
-  // Pass 1: exterior white flood-fill
   while (head < tail) {
     const p = queue[head++];
     const x = p % w, y = (p - x) / w;
@@ -186,7 +184,6 @@ function buildWheelCutout(img) {
   const rLim = rOut * 0.50;
   const rLimSq = rLim * rLim;
 
-  // Pass 2: clear pure-white spoke holes strictly inside r <= 0.50 * rOut (preserves text/stripes & chrome glints)
   const seenIn = new Uint8Array(total);
   const comp = new Int32Array(total);
   const isHole = (p, strict) => {
@@ -227,7 +224,6 @@ function buildWheelCutout(img) {
     if (bg[p]) data[p * 4 + 3] = 0;
   }
 
-  // Soften 1px white JPEG fringe along dark tyre & spoke borders
   for (let y = 1; y < h - 1; y += 1) {
     for (let x = 1; x < w - 1; x += 1) {
       const p = y * w + x;
@@ -250,7 +246,6 @@ function buildWheelCutout(img) {
 
   ctx.putImageData(imageData, 0, 0);
 
-  // Re-center into a tight square so the rotating wheel has zero wobble
   const cw = maxX - minX + 1;
   const ch = maxY - minY + 1;
   const side = Math.max(cw, ch) + 8;
@@ -339,7 +334,7 @@ function PartPhoto({ part }) {
   return <img src={part.image} alt={part.title} onError={() => setFailed(true)} loading="lazy" />;
 }
 
-function ExplodedWheelAssembly({ tyreUrl, onSelectPart, autoSpin }) {
+function ExplodedWheelAssembly({ tyreUrl, onSelectPart, slowMode }) {
   return (
     <div className="asm-scroll-wrap">
       <div className="asm-stage" role="group" aria-label="Exploded Formula 1 wheel assembly">
@@ -359,7 +354,7 @@ function ExplodedWheelAssembly({ tyreUrl, onSelectPart, autoSpin }) {
               )}
               {layer.id === 'rim' && (
                 <div className="asm-rim-tilt">
-                  <div className={`rim-spin-inner${autoSpin ? ' is-spinning-slow' : ''}`}>
+                  <div className={`rim-spin-inner${slowMode ? ' is-spinning-slow' : ' is-spinning'}`}>
                     <RimVisual tyreUrl={tyreUrl} alt="Rotating wheel and tyre layer" />
                   </div>
                 </div>
@@ -378,18 +373,22 @@ export default function PartsSection({ setup, onChangeSetup, onDrawerChange }) {
   const gridRef = useRef(null);
   const rimScrollRef = useRef(null);
   const progressBarRef = useRef(null);
+  const slowModeRef = useRef(false);
   const calGradId = `${useId().replace(/[^a-zA-Z0-9_-]/g, '')}-cal`;
 
   const [activeIdx, setActiveIdx] = useState(0);
   const [tyreIdx, setTyreIdx] = useState(0);
   const [drawerId, setDrawerId] = useState(null);
-  const [autoSpin, setAutoSpin] = useState(true);
+  const [slowMode, setSlowMode] = useState(false);
 
   const drawerPart = CAR_PARTS.find((p) => p.id === drawerId) || null;
   const activePart = CAR_PARTS[activeIdx] || CAR_PARTS[0];
   const activeTyre = TYRE_OPTIONS[tyreIdx] || TYRE_OPTIONS[0];
 
-  // Quietly preload all 3 tyre cutouts so switching Tyre 1 / 2 / 3 is instant
+  useEffect(() => {
+    slowModeRef.current = slowMode;
+  }, [slowMode]);
+
   useEffect(() => {
     const t = setTimeout(() => {
       TYRE_OPTIONS.forEach((opt) => loadCutout(opt.src));
@@ -405,35 +404,67 @@ export default function PartsSection({ setup, onChangeSetup, onDrawerChange }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [drawerPart, onDrawerChange]);
 
+  // Momentum spin loop: idle F1 rotation + scroll-push velocity that coasts down smoothly
   useEffect(() => {
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    let angle = 0;
+    let boostVel = 0;
+    let lastScrollY = window.scrollY;
+    let lastTime = performance.now();
+    let rafId = 0;
+
+    const onScroll = () => {
+      const y = window.scrollY;
+      const dy = y - lastScrollY;
+      lastScrollY = y;
+      // Add rotational kick proportional to scroll delta (clamped so huge jumps stay smooth)
+      const kick = Math.max(-18, Math.min(18, dy * 0.42));
+      boostVel = Math.max(-28, Math.min(28, boostVel + kick));
+    };
+
+    const tick = (now) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      const baseSpeed = slowModeRef.current ? 18 : 110; // deg/sec
+      const scrollScale = slowModeRef.current ? 0.35 : 1;
+      angle = (angle + (baseSpeed + boostVel * 32 * scrollScale) * dt) % 36000;
+      boostVel *= Math.pow(0.08, dt);
+      if (Math.abs(boostVel) < 0.02) boostVel = 0;
+
+      if (rimScrollRef.current) {
+        rimScrollRef.current.style.transform = `rotate(${angle.toFixed(2)}deg)`;
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
 
     const mm = gsap.matchMedia();
     const ctx = gsap.context(() => {
       mm.add('(min-width: 901px)', () => {
-        if (rimScrollRef.current && gridRef.current) {
-          gsap.fromTo(
-            rimScrollRef.current,
-            { rotate: 0 },
-            {
-              rotate: 720,
-              ease: 'none',
-              transformOrigin: '50% 50%',
-              scrollTrigger: {
-                trigger: gridRef.current,
-                start: 'top top',
-                end: 'bottom bottom',
-                scrub: 0.45,
-                invalidateOnRefresh: true,
-                onUpdate: (self) => {
-                  if (progressBarRef.current) {
-                    progressBarRef.current.style.transform = `scaleX(${Math.max(0.06, self.progress)})`;
-                  }
-                },
-              },
-            }
-          );
+        if (gridRef.current) {
+          ScrollTrigger.create({
+            trigger: gridRef.current,
+            start: 'top top',
+            end: 'bottom bottom',
+            onUpdate: (self) => {
+              if (progressBarRef.current) {
+                progressBarRef.current.style.transform = `scaleX(${Math.max(0.06, self.progress)})`;
+              }
+            },
+          });
         }
 
         gsap.fromTo(
@@ -475,10 +506,10 @@ export default function PartsSection({ setup, onChangeSetup, onDrawerChange }) {
             <button
               type="button"
               className="rim-stage-btn"
-              onClick={() => setAutoSpin((s) => !s)}
-              aria-pressed={autoSpin}
-              aria-label={autoSpin ? 'Pause wheel rotation' : 'Resume wheel rotation'}
-              title={autoSpin ? 'Click to pause idle spin (scroll still rotates)' : 'Click to resume spin'}
+              onClick={() => setSlowMode((s) => !s)}
+              aria-pressed={slowMode}
+              aria-label={slowMode ? 'Speed up tyre rotation' : 'Slow down tyre rotation'}
+              title={slowMode ? 'Click for full speed' : 'Click to slow the tyre'}
             >
               <svg viewBox="0 0 400 400" className="rim-caliper-arc" aria-hidden="true">
                 <defs>
@@ -495,7 +526,7 @@ export default function PartsSection({ setup, onChangeSetup, onDrawerChange }) {
               </svg>
 
               <div ref={rimScrollRef} className="rim-scroll-rotator">
-                <div className={`rim-spin-inner${autoSpin ? ' is-spinning' : ''}`}>
+                <div className="rim-spin-inner">
                   <RimVisual tyreUrl={activeTyre.src} alt={`${activeTyre.label} Formula 1 wheel and tyre`} />
                 </div>
               </div>
@@ -503,20 +534,52 @@ export default function PartsSection({ setup, onChangeSetup, onDrawerChange }) {
               <span className="rim-static-glint" aria-hidden="true" />
             </button>
 
-            <div className="parts-rim-controls">
-              <div className="parts-tyre-switcher" role="tablist" aria-label="Choose tyre compound photo">
-                {TYRE_OPTIONS.map((t, idx) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={tyreIdx === idx}
-                    onClick={() => setTyreIdx(idx)}
-                    className={`parts-tyre-btn${tyreIdx === idx ? ' is-active' : ''}`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
+            <div className="parts-rim-controls" style={{ marginTop: '1.25rem' }}>
+              <span
+                style={{
+                  display: 'block',
+                  fontSize: '0.72rem',
+                  color: 'rgba(244, 244, 245, 0.72)',
+                  letterSpacing: '0.03em',
+                  marginBottom: '0.35rem',
+                }}
+              >
+                Click to change tyres
+              </span>
+              <div
+                className="parts-tyre-switcher"
+                role="tablist"
+                aria-label="Choose tyre compound photo"
+                style={{ display: 'flex', gap: '0.4rem', marginBottom: '0.75rem' }}
+              >
+                {TYRE_OPTIONS.map((t, idx) => {
+                  const isActive = tyreIdx === idx;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setTyreIdx(idx)}
+                      className={`parts-tyre-btn${isActive ? ' is-active' : ''}`}
+                      style={{
+                        backgroundColor: t.color,
+                        color: t.textColor,
+                        border: isActive ? '2px solid #ffffff' : '1px solid rgba(255, 255, 255, 0.25)',
+                        opacity: isActive ? 1 : 0.65,
+                        fontWeight: 600,
+                        padding: '0.3rem 0.7rem',
+                        fontSize: '0.75rem',
+                        borderRadius: '4px',
+                        cursor: 'pointer',
+                        transition: 'opacity 160ms ease, transform 160ms ease',
+                        transform: isActive ? 'translateY(-1px)' : 'none',
+                      }}
+                    >
+                      {t.label}
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="parts-jump-row" role="navigation" aria-label="Jump to car part">
@@ -537,8 +600,8 @@ export default function PartsSection({ setup, onChangeSetup, onDrawerChange }) {
               </div>
               <div className="parts-rim-caption">
                 <span className="parts-rim-active-name">{activePart.short}</span>
-                <button type="button" className="parts-spin-toggle" onClick={() => setAutoSpin((s) => !s)}>
-                  {autoSpin ? 'Pause spin' : 'Resume spin'}
+                <button type="button" className="parts-spin-toggle" onClick={() => setSlowMode((s) => !s)}>
+                  {slowMode ? 'Full speed' : 'Slow the tyre'}
                 </button>
               </div>
             </div>
@@ -572,8 +635,8 @@ export default function PartsSection({ setup, onChangeSetup, onDrawerChange }) {
                   <button type="button" className="parts-action-btn flip-trigger" onClick={() => setDrawerId('monocoque')}>
                     <FlipText>Test crash load</FlipText>
                   </button>
-                  <button type="button" className="parts-spin-toggle" onClick={() => setAutoSpin((s) => !s)}>
-                    {autoSpin ? 'Pause spin' : 'Resume spin'}
+                  <button type="button" className="parts-spin-toggle" onClick={() => setSlowMode((s) => !s)}>
+                    {slowMode ? 'Full speed' : 'Slow the tyre'}
                   </button>
                 </div>
               </div>
@@ -605,7 +668,7 @@ export default function PartsSection({ setup, onChangeSetup, onDrawerChange }) {
 
             <div className="parts-assembly-beat">
               <h3 className="parts-assembly-heading">Detailed assembly built layer by layer</h3>
-              <ExplodedWheelAssembly tyreUrl={activeTyre.src} onSelectPart={(id) => setDrawerId(id)} autoSpin={autoSpin} />
+              <ExplodedWheelAssembly tyreUrl={activeTyre.src} onSelectPart={(id) => setDrawerId(id)} slowMode={slowMode} />
             </div>
           </div>
         </div>
@@ -623,7 +686,7 @@ export default function PartsSection({ setup, onChangeSetup, onDrawerChange }) {
           {drawerPart && (
             <>
               <div className="part-drawer-rim" aria-hidden="true">
-                <div className={`rim-spin-inner${autoSpin ? ' is-spinning-slow' : ''}`}>
+                <div className={`rim-spin-inner${slowMode ? ' is-spinning-slow' : ' is-spinning'}`}>
                   <RimVisual tyreUrl={activeTyre.src} decorative />
                 </div>
               </div>
