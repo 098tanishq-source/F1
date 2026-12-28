@@ -3,11 +3,14 @@ import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import WindTunnel from './WindTunnel.jsx';
+import HeroSection from './components/HeroSection.jsx';
 import TimelineSection from './components/TimelineSection.jsx';
 import LegendsArchive, { LEGEND_RECORDS } from './components/LegendsArchive.jsx';
 import FlipText from './components/FlipText.jsx';
 import DriverPortrait from './components/DriverPortrait.jsx';
 import ReactionTimerSection from './components/ReactionTimerSection.jsx';
+import BrakingCompare from './components/BrakingCompare.jsx';
+import LiverySwitcher from './components/LiverySwitcher.jsx';
 import PartsSection from './components/PartsSection.jsx';
 import PitWallSim from './components/PitWallSim.jsx';
 import HotlapGame from './components/HotlapGame.jsx';
@@ -26,8 +29,6 @@ const WDC_BG = {
   raikkonen: `${BASE}trophies/KRWDC.jpg`,
 };
 
-const HERO_WORDS_1 = ['We', 'do', 'not', 'just', 'drive', 'fast.'];
-const HERO_WORDS_2 = ['We', 'bend', 'air.'];
 const TEAMS = ['McLaren', 'Ferrari', 'Mercedes', 'Red Bull', 'Lotus', 'Williams'];
 const COUNT_TOTAL = LEGEND_RECORDS.length;
 
@@ -48,6 +49,7 @@ export default function App() {
   const [partDrawerOpen, setPartDrawerOpen] = useState(false);
   const [activeLegend, setActiveLegend] = useState(0);
   const [archiveDriver, setArchiveDriver] = useState('senna');
+  const [liveryId, setLiveryId] = useState('ferrari');
 
   const scheduleRefresh = useCallback(() => {
     clearTimeout(refreshTimerRef.current);
@@ -115,47 +117,6 @@ export default function App() {
           if (railRef.current) {
             railRef.current.style.transform = `scaleX(${self.progress})`;
           }
-        },
-      });
-
-      const heroIntro = gsap.timeline({ defaults: { ease: 'power3.inOut' } });
-      heroIntro
-        .fromTo('.hero-loader-fill', { scaleX: 0 }, { scaleX: 1, duration: 0.9, ease: 'power2.inOut' }, 0)
-        .fromTo(
-          '.hero-portal-frame',
-          { clipPath: 'inset(18% 22% 18% 22%)' },
-          { clipPath: 'inset(10% 13% 10% 13%)', duration: 0.72, ease: 'power3.out' },
-          0.1
-        )
-        .fromTo('.hero-bg-img', { scale: 1.24 }, { scale: 1.04, duration: 1.65, ease: 'power3.out' }, 0.08)
-        .to('.hero-portal-frame', { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.95, ease: 'power4.inOut' }, 0.86)
-        .to('.hero-loader-track', { opacity: 0, duration: 0.3 }, 1.25)
-        .fromTo('.hero-word', { yPercent: 112 }, { yPercent: 0, duration: 0.95, stagger: 0.06, ease: 'power4.out' }, 0.52)
-        .fromTo('.hero-footer', { y: 18, opacity: 0.25 }, { y: 0, opacity: 1, duration: 0.85, ease: 'power3.out' }, 0.95);
-
-      gsap.to('.hero-media', {
-        scale: 1.15,
-        yPercent: 9,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: '#hero',
-          start: 'top top',
-          end: 'bottom top',
-          scrub: true,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      gsap.to('.hero-content', {
-        yPercent: -12,
-        opacity: 0.28,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: '#hero',
-          start: 'top top',
-          end: 'bottom top',
-          scrub: true,
-          invalidateOnRefresh: true,
         },
       });
 
@@ -445,6 +406,9 @@ export default function App() {
             <button type="button" tabIndex={drawerTabIndex} className="drawer-link flip-trigger" onClick={() => scrollTo('systems')}>
               <FlipText>Car parts</FlipText>
             </button>
+            <button type="button" tabIndex={drawerTabIndex} className="drawer-link flip-trigger" onClick={() => scrollTo('braking')}>
+              <FlipText>Braking distance</FlipText>
+            </button>
             <button type="button" tabIndex={drawerTabIndex} className="drawer-link flip-trigger" onClick={() => scrollTo('pit-wall')}>
               <FlipText>Pit wall race</FlipText>
             </button>
@@ -474,56 +438,12 @@ export default function App() {
       </div>
 
       <main>
-        <section id="hero" className="hero-shell">
-          <div className="hero-portal-frame">
-            <div className="hero-media">
-              <img
-                src={`${BASE}AS.jpg`}
-                alt="Ayrton Senna in McLaren race suit"
-                className="hero-bg-img"
-                onLoad={scheduleRefresh}
-              />
-            </div>
-            <div className="hero-scrim" />
-
-            <div className="hero-content">
-              <h1 className="hero-title">
-                {HERO_WORDS_1.map((word, idx) => (
-                  <React.Fragment key={`w1-${word}`}>
-                    <span className="reveal-mask">
-                      <span className="hero-word">{word}</span>
-                    </span>
-                    {idx < HERO_WORDS_1.length - 1 ? ' ' : ''}
-                  </React.Fragment>
-                ))}
-                <br />
-                {HERO_WORDS_2.map((word, idx) => (
-                  <React.Fragment key={`w2-${word}`}>
-                    <span className="reveal-mask">
-                      <span className="hero-word hero-accent">{word}</span>
-                    </span>
-                    {idx < HERO_WORDS_2.length - 1 ? ' ' : ''}
-                  </React.Fragment>
-                ))}
-              </h1>
-
-              <div className="hero-footer">
-                <p className="hero-copy">
-                  An interactive guide to Formula 1 aerodynamics, strategy, and six champions who pushed the limits.
-                </p>
-                <button type="button" className="btn-glow btn-light" onClick={() => scrollTo('legends-stage')}>
-                  <span className="btn-face-clip">
-                    <FlipText>Explore legends</FlipText>
-                  </span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="hero-loader-track" aria-hidden="true">
-            <div className="hero-loader-fill" />
-          </div>
-        </section>
+        <HeroSection
+          liveryId={liveryId}
+          onExplore={() => scrollTo('legends-stage')}
+          onOpenHotlap={() => scrollTo('hotlap')}
+          onImageLoad={scheduleRefresh}
+        />
 
         <div className="marquee-strip" aria-label="Iconic constructors">
           <div className="marquee-track">
@@ -654,6 +574,8 @@ export default function App() {
           onDrawerChange={handleDrawerToggle}
         />
 
+        <BrakingCompare />
+
         <PitWallSim
           setup={setup}
           onChangeCompound={handleCompoundChange}
@@ -696,6 +618,8 @@ export default function App() {
           </div>
         </section>
       </main>
+
+      <LiverySwitcher activeId={liveryId} onChange={setLiveryId} />
     </div>
   );
 }

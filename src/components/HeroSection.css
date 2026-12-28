@@ -1,0 +1,618 @@
+@import url('https://fonts.googleapis.com/css2?family=Audiowide&family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  --hp-bg: #0b0c10;
+  --hp-paper: #f6f3ef;
+  --hp-ink: #111318;
+  --hp-slash: #140c0d;
+  --hp-muted: #4b505d;
+  --hp-accent: var(--px-accent, #dc1e2a);
+  --hp-accent-dark: var(--px-caliper-dark, #7f1118);
+  --hp-font-display: 'Audiowide', 'Barlow Condensed', sans-serif;
+  --hp-font-cond: 'Barlow Condensed', 'Inter', system-ui, sans-serif;
+  --hp-font-body: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.hp-section {
+  position: relative;
+  min-height: min(100svh, 880px);
+  padding: clamp(4.75rem, 7vw, 6rem) clamp(0.9rem, 2.5vw, 2rem) clamp(1.25rem, 2.5vw, 2rem);
+  background: var(--hp-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-x: clip;
+  font-family: var(--hp-font-body);
+}
+
+/* Locked to Red Bull grid dimensions so switching liveries never changes shape */
+.hp-poster {
+  position: relative;
+  width: 100%;
+  max-width: 1360px;
+  height: clamp(640px, 82svh, 760px);
+  border-radius: 14px;
+  background: var(--hp-paper);
+  color: var(--hp-ink);
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: background-color 260ms ease;
+}
+
+/* Diagonal center pillar behind the cars */
+.hp-slash {
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 33%;
+  width: 24%;
+  background: var(--hp-slash);
+  transform: skewX(-17deg);
+  pointer-events: none;
+  z-index: 0;
+  transition: background-color 260ms ease;
+}
+
+.hp-slash-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -10px;
+  width: 10px;
+  background: var(--hp-accent);
+  transition: background-color 260ms ease;
+}
+
+/* Ghosted chassis number on the slash */
+.hp-ghost-num {
+  position: absolute;
+  left: 31%;
+  top: 50%;
+  transform: translateY(-54%);
+  font-family: var(--hp-font-display);
+  font-size: clamp(8.2rem, 19vw, 17.5rem);
+  line-height: 0.85;
+  letter-spacing: -0.02em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.14);
+  user-select: none;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Giant team watermark — raised and tightened to clear the info block */
+.hp-wordmark {
+  position: absolute;
+  left: clamp(1rem, 2.5vw, 2.4rem);
+  top: clamp(2.4rem, 4.6vw, 3.4rem);
+  font-family: var(--hp-font-display);
+  font-size: clamp(3.8rem, 10.6vw, 9.8rem);
+  line-height: 0.88;
+  letter-spacing: -0.02em;
+  color: var(--hp-accent);
+  text-transform: uppercase;
+  user-select: none;
+  pointer-events: none;
+  z-index: 2;
+  white-space: nowrap;
+  transition: color 260ms ease;
+}
+
+.hp-repeat-mark {
+  position: absolute;
+  right: clamp(1rem, 2.4vw, 2.2rem);
+  bottom: 3.6rem;
+  font-family: var(--hp-font-display);
+  font-size: clamp(1.6rem, 3.2vw, 2.8rem);
+  line-height: 0.92;
+  letter-spacing: 0.02em;
+  color: transparent;
+  -webkit-text-stroke: 1.2px rgba(15, 17, 23, 0.1);
+  text-align: right;
+  user-select: none;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.hp-circuit-svg {
+  position: absolute;
+  right: -2%;
+  top: 9%;
+  width: min(46%, 540px);
+  height: auto;
+  color: var(--hp-ink);
+  opacity: 0.09;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Top poster bar */
+.hp-topbar {
+  position: relative;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: clamp(0.95rem, 1.8vw, 1.3rem) clamp(1.25rem, 2.6vw, 2.25rem) 0;
+  font-family: var(--hp-font-cond);
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--hp-ink);
+}
+
+.hp-top-left,
+.hp-top-right {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.hp-top-divider {
+  width: 1px;
+  height: 14px;
+  background: rgba(15, 17, 23, 0.24);
+}
+
+.hp-top-year {
+  font-family: var(--hp-font-display);
+  font-size: 0.98rem;
+  letter-spacing: 0.04em;
+  color: var(--hp-accent);
+  transition: color 260ms ease;
+}
+
+/* Main stage — fixed row height via parent .hp-poster */
+.hp-stage {
+  position: relative;
+  z-index: 5;
+  overflow: visible;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  align-items: center;
+  gap: clamp(1rem, 2.5vw, 2rem);
+  padding: clamp(0.5rem, 1.5vw, 1rem) clamp(1.25rem, 2.6vw, 2.25rem) clamp(0.75rem, 1.5vw, 1.25rem);
+  height: 100%;
+  min-height: 0;
+}
+
+/* Visual column never expands the grid row */
+.hp-visual-left {
+  position: relative;
+  z-index: 5;
+  overflow: visible;
+  height: 100%;
+  min-height: 0;
+  pointer-events: none;
+}
+
+/* Absolutely positioned so per-team heights never push the grid */
+.hp-main-car {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: 6;
+  height: clamp(250px, 48svh, 440px);
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  object-position: bottom left;
+  filter: drop-shadow(0 22px 30px rgba(0, 0, 0, 0.34));
+  transform-origin: center center;
+}
+
+/* Right info block pushed cleanly below the giant wordmark */
+.hp-info-right {
+  position: relative;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: clamp(5.5rem, 10.5vw, 8.6rem);
+  padding-left: clamp(0rem, 2.6vw, 2.4rem);
+  padding-bottom: clamp(2.5rem, 5.5vw, 4.5rem);
+}
+
+.hp-team-line {
+  margin: 0;
+  font-family: var(--hp-font-cond);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--hp-accent);
+  transition: color 260ms ease;
+}
+
+.hp-chassis-title {
+  margin: 0.1rem 0 0.55rem;
+  font-family: var(--hp-font-display);
+  font-size: clamp(2.8rem, 5.4vw, 4.6rem);
+  line-height: 0.94;
+  letter-spacing: -0.02em;
+  color: var(--hp-ink);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.hp-tagline {
+  margin: 0 0 1.25rem;
+  max-width: 34ch;
+  font-size: clamp(0.94rem, 1.15vw, 1rem);
+  line-height: 1.5;
+  color: var(--hp-muted);
+}
+
+.hp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.hp-btn-primary,
+.hp-btn-secondary {
+  appearance: none;
+  border-radius: 5px;
+  padding: 0.68rem 1.25rem;
+  font-family: var(--hp-font-cond);
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: transform 140ms ease, opacity 140ms ease, background-color 180ms ease;
+}
+
+.hp-btn-primary {
+  background: var(--hp-ink);
+  color: #ffffff;
+  border: 1.5px solid var(--hp-ink);
+}
+
+.hp-btn-primary:hover {
+  transform: translateY(-1px);
+  opacity: 0.9;
+}
+
+.hp-btn-secondary {
+  background: rgba(246, 243, 239, 0.92);
+  color: var(--hp-ink);
+  border: 1.5px solid var(--hp-ink);
+}
+
+.hp-btn-secondary:hover {
+  transform: translateY(-1px);
+  background: #ffffff;
+}
+
+.hp-btn-primary:focus-visible,
+.hp-btn-secondary:focus-visible {
+  outline: 2px solid var(--hp-accent);
+  outline-offset: 2px;
+}
+
+/* Second car container — higher z-index than pillar/wordmark, overflow visible */
+.hp-side-car-wrap {
+  position: absolute;
+  right: clamp(0.75rem, 3.5vw, 3rem);
+  bottom: clamp(2.1rem, 3.2vw, 2.75rem);
+  z-index: 6;
+  overflow: visible;
+  width: clamp(260px, 42vw, 520px);
+  height: clamp(110px, 14vw, 170px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.hp-side-car {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  transform-origin: center center;
+  filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.34));
+}
+
+/* =========================================================
+   PER-TEAM CUSTOM PLACEMENT, SCALE, ROTATION & TYPOGRAPHY
+   (Images stay in place without altering the outer grid)
+   ========================================================= */
+
+/* FERRARI (SF-26) */
+.hp-poster.is-ferrari .hp-wordmark {
+  font-weight: 900;
+  -webkit-text-stroke: 2px var(--hp-accent);
+}
+
+.hp-poster.is-ferrari .hp-main-car {
+  height: clamp(320px, 56svh, 520px);
+  transform: translate(0, 18px) scale(1.12);
+}
+
+.hp-poster.is-ferrari .hp-side-car-wrap {
+  width: clamp(320px, 46vw, 560px);
+  height: clamp(155px, 20vw, 230px);
+  right: clamp(-0.5rem, 0.8vw, 0.8rem);
+  bottom: clamp(1.6rem, 2.8vw, 2.6rem);
+  align-items: center;
+  justify-content: center;
+}
+
+.hp-poster.is-ferrari .hp-side-car {
+  max-width: none;
+  max-height: none;
+  height: clamp(320px, 46vw, 550px);
+  width: auto;
+  transform: rotate(-90deg) scale(1.1);
+  filter: drop-shadow(16px 0 24px rgba(0, 0, 0, 0.38));
+}
+
+/* MCLAREN (MCL40) */
+.hp-poster.is-mclaren .hp-main-car {
+  height: clamp(360px, 64svh, 590px);
+  transform: translate(clamp(1.5rem, 6.5vw, 5.5rem), clamp(2rem, 4.5svh, 3.4rem)) scale(1.28);
+}
+
+.hp-poster.is-mclaren .hp-side-car-wrap {
+  width: clamp(380px, 52vw, 660px);
+  height: clamp(170px, 22vw, 260px);
+  right: clamp(0.4rem, 1.8vw, 1.6rem);
+  bottom: clamp(2rem, 3vw, 2.8rem);
+}
+
+.hp-poster.is-mclaren .hp-side-car {
+  transform: scale(1.26);
+  transform-origin: bottom right;
+}
+
+/* MERCEDES (W17) */
+.hp-poster.is-mercedes .hp-main-car {
+  height: clamp(250px, 44svh, 400px);
+  transform: translate(clamp(1rem, 4.5vw, 3.5rem), clamp(2.2rem, 5svh, 3.6rem)) scale(0.95);
+}
+
+.hp-poster.is-mercedes .hp-side-car-wrap {
+  top: clamp(3rem, 5vw, 4rem);
+  bottom: clamp(2.8rem, 4vw, 3.5rem);
+  right: clamp(0.75rem, 1.8vw, 1.75rem);
+  left: auto;
+  width: clamp(135px, 16vw, 220px);
+  height: auto;
+  z-index: 6;
+  align-items: center;
+  justify-content: center;
+}
+
+.hp-poster.is-mercedes .hp-side-car {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center;
+  transform: scaleX(-1);
+  opacity: 0.96;
+  filter: drop-shadow(-12px 0 22px rgba(0, 0, 0, 0.32));
+}
+
+.hp-poster.is-mercedes .hp-info-right {
+  z-index: 7;
+  padding-top: clamp(5.5rem, 10.5vw, 8.6rem);
+  padding-right: clamp(0rem, 9vw, 8.5rem);
+}
+
+/* REDBULL (RB22) */
+.hp-poster.is-redbull .hp-main-car {
+  height: clamp(440px, 76svh, 700px);
+  transform: translate(clamp(0.5rem, 3.5vw, 3rem), clamp(1rem, 2.5svh, 2rem)) scale(1.52);
+}
+
+.hp-poster.is-redbull .hp-side-car-wrap {
+  width: clamp(320px, 46vw, 560px);
+  height: clamp(150px, 19vw, 220px);
+  right: clamp(1.5rem, 4vw, 3.5rem);
+  bottom: clamp(1.6rem, 2.8vw, 2.6rem);
+  align-items: center;
+  justify-content: center;
+}
+
+.hp-poster.is-redbull .hp-side-car {
+  max-width: none;
+  max-height: none;
+  height: clamp(310px, 44vw, 540px);
+  width: auto;
+  transform: rotate(-90deg) scale(1.06);
+  filter: drop-shadow(16px 0 24px rgba(0, 0, 0, 0.4));
+}
+
+/* Bottom spec bar */
+.hp-spec-strip {
+  position: relative;
+  z-index: 8;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  align-items: stretch;
+  background: var(--hp-slash);
+  color: #f4f4f5;
+  border-top: 3px solid var(--hp-accent);
+  transition: border-color 260ms ease, background-color 260ms ease;
+}
+
+.hp-spec-cell {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  padding: 0.78rem clamp(0.85rem, 1.8vw, 1.4rem);
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.hp-spec-val {
+  font-family: var(--hp-font-display);
+  font-size: clamp(0.95rem, 1.35vw, 1.15rem);
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hp-spec-label {
+  font-family: var(--hp-font-cond);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #b8bec9;
+  white-space: nowrap;
+}
+
+.hp-spec-badge {
+  display: flex;
+  align-items: center;
+  padding: 0.78rem clamp(1rem, 2vw, 1.5rem);
+  background: var(--hp-accent);
+  color: #ffffff;
+  font-family: var(--hp-font-display);
+  font-size: 0.92rem;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  transition: background-color 260ms ease;
+}
+
+@media (max-width: 900px) {
+  .hp-poster {
+    height: auto;
+    min-height: 0;
+  }
+
+  .hp-slash {
+    left: -10%;
+    width: 120%;
+    top: 48%;
+    bottom: 0;
+    transform: skewY(-6deg);
+  }
+
+  .hp-slash-edge {
+    display: none;
+  }
+
+  .hp-wordmark {
+    top: 3.1rem;
+    font-size: clamp(3.2rem, 14vw, 6.2rem);
+  }
+
+  .hp-stage {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    padding-bottom: 1rem;
+  }
+
+  .hp-visual-left {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: 240px;
+  }
+
+  .hp-main-car,
+  .hp-poster.is-ferrari .hp-main-car,
+  .hp-poster.is-mclaren .hp-main-car,
+  .hp-poster.is-mercedes .hp-main-car,
+  .hp-poster.is-redbull .hp-main-car {
+    position: relative;
+    bottom: auto;
+    left: auto;
+    height: 240px;
+    transform: none;
+  }
+
+  .hp-info-right,
+  .hp-poster.is-mercedes .hp-info-right {
+    padding-top: 0.75rem;
+    padding-left: 0;
+    padding-right: 0;
+    padding-bottom: 0.5rem;
+  }
+
+  .hp-team-line,
+  .hp-chassis-title {
+    color: #ffffff;
+  }
+
+  .hp-tagline {
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  .hp-btn-secondary {
+    background: transparent;
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.65);
+  }
+
+  .hp-side-car-wrap,
+  .hp-poster.is-ferrari .hp-side-car-wrap,
+  .hp-poster.is-mclaren .hp-side-car-wrap,
+  .hp-poster.is-redbull .hp-side-car-wrap {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    width: 100%;
+    height: 120px;
+    justify-content: center;
+    margin-bottom: 0.25rem;
+  }
+
+  .hp-poster.is-ferrari .hp-side-car,
+  .hp-poster.is-redbull .hp-side-car {
+    height: min(74vw, 290px);
+    transform: rotate(-90deg);
+  }
+
+  .hp-poster.is-mclaren .hp-side-car {
+    transform: scale(1);
+  }
+
+  .hp-poster.is-mercedes .hp-side-car-wrap {
+    display: none;
+  }
+
+  .hp-repeat-mark {
+    display: none;
+  }
+
+  .hp-spec-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hp-spec-cell:nth-child(2) {
+    border-right: none;
+  }
+
+  .hp-spec-cell:nth-child(1),
+  .hp-spec-cell:nth-child(2) {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .hp-spec-badge {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hp-poster,
+  .hp-slash,
+  .hp-slash-edge,
+  .hp-wordmark,
+  .hp-top-year,
+  .hp-team-line,
+  .hp-spec-strip,
+  .hp-spec-badge,
+  .hp-btn-primary,
+  .hp-btn-secondary {
+    transition: none;
+  }
+}

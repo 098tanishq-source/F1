@@ -1,118 +1,118 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import FlipText from './FlipText.jsx';
+import { LIVERIES } from './LiverySwitcher.jsx';
+import './HeroSection.css';
 
-export default function HeroSection({ onStart }) {
-  const [lightsPhase, setLightsPhase] = useState(0);
+const BASE = import.meta.env.BASE_URL;
 
-  useEffect(() => {
-    if (lightsPhase < 6) {
-      const delay = lightsPhase === 5 ? 700 : 420;
-      const timer = setTimeout(() => setLightsPhase((p) => p + 1), delay);
-      return () => clearTimeout(timer);
-    }
-  }, [lightsPhase]);
+const HERO_SPECS = [
+  { value: '3,400 mm', label: 'Wheelbase' },
+  { value: '1,900 mm', label: 'Width' },
+  { value: '768 kg', label: 'Min weight' },
+  { value: '350 kW', label: 'MGU-K' },
+];
+
+export default function HeroSection({ liveryId = 'ferrari', onExplore, onOpenHotlap, onImageLoad }) {
+  const team = LIVERIES.find((t) => t.id === liveryId) || LIVERIES[0];
 
   return (
-    <section className="relative min-h-screen w-full overflow-hidden bg-[#0a0a0c] flex flex-col items-center justify-center px-6 select-none">
-      {/* Animated speed lines */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-30">
-        {[
-          { top: '18%', width: '260px', dur: '2.4s', delay: '0s' },
-          { top: '34%', width: '180px', dur: '1.9s', delay: '0.4s' },
-          { top: '52%', width: '320px', dur: '2.2s', delay: '0.2s' },
-          { top: '68%', width: '210px', dur: '1.6s', delay: '0.7s' },
-          { top: '82%', width: '290px', dur: '2.6s', delay: '0.1s' },
-        ].map((line, i) => (
-          <span
-            key={i}
-            style={{
-              top: line.top,
-              width: line.width,
-              animationDuration: line.dur,
-              animationDelay: line.delay,
-            }}
-            className="absolute -left-80 h-[2px] rounded-full bg-gradient-to-r from-transparent via-red-500 to-white animate-speedline"
-          />
-        ))}
-      </div>
-
-      {/* Red ambient glow */}
-      <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[620px] h-[320px] bg-red-600/15 blur-[130px] rounded-full" />
-
-      {/* Starting lights capsule */}
-      <button
-        onClick={() => setLightsPhase(0)}
-        title="Click to replay lights out"
-        className="relative z-10 mb-8 flex items-center gap-3 rounded-full border border-white/15 bg-white/5 px-5 py-2 backdrop-blur-md transition hover:border-red-500/60 hover:bg-white/10"
-      >
-        <div className="flex items-center gap-1.5">
-          {[1, 2, 3, 4, 5].map((num) => {
-            const isRed = lightsPhase >= num && lightsPhase < 6;
-            const isGreen = lightsPhase === 6;
-            return (
-              <span
-                key={num}
-                className={`h-2.5 w-2.5 rounded-full transition-all duration-150 ${
-                  isRed
-                    ? 'bg-red-500 shadow-[0_0_10px_#ef4444]'
-                    : isGreen
-                    ? 'bg-emerald-400 shadow-[0_0_10px_#34d399]'
-                    : 'bg-zinc-700'
-                }`}
-              />
-            );
-          })}
+    <section id="hero" className="hp-section">
+      <div className={`hp-poster is-${team.id}`}>
+        <div className="hp-slash" aria-hidden="true">
+          <div className="hp-slash-edge" />
         </div>
-        <span className="h-3.5 w-[1px] bg-white/20" />
-        <span className="text-xs font-mono uppercase tracking-[0.18em] text-zinc-200">
-          {lightsPhase === 6 ? 'Lights out & away we go' : 'Formation lap...'}
-        </span>
-      </button>
 
-      {/* Main Title */}
-      <div className="relative z-10 text-center max-w-4xl">
-        <h1 className="text-5xl sm:text-7xl font-extrabold tracking-tight uppercase leading-[1.02]">
-          How{' '}
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-orange-400 to-red-500">
-            F1 Cars
-          </span>{' '}
-          Work
-        </h1>
-        <p className="mt-5 text-base sm:text-lg text-zinc-400 max-w-xl mx-auto">
-          Drag wings, open DRS, test ground effect, and explore Formula 1
-          engineering from 1950 to today.
-        </p>
-      </div>
+        <div className="hp-ghost-num" aria-hidden="true">{team.shortCode}</div>
+        <div className="hp-wordmark" aria-hidden="true">{team.wordmark}</div>
 
-      {/* Side-profile SVG F1 car */}
-      <div className="relative z-10 my-10 w-full max-w-2xl animate-float">
-        <svg viewBox="0 0 800 180" className="w-full h-auto drop-shadow-[0_12px_30px_rgba(239,68,68,0.25)]">
-          <line x1="20" y1="158" x2="780" y2="158" stroke="#3f3f46" strokeWidth="2" strokeDasharray="10 8" />
-          <path d="M85 68 L135 68 L128 115 L95 115 Z" fill="#ef4444" />
-          <path
-            d="M125 118 L240 112 L290 78 L365 78 L420 105 L665 130 L725 138 L725 148 L115 148 Z"
-            fill="#f4f4f5"
-          />
-          <path d="M250 110 L295 78 L345 78 L345 108 Z" fill="#ef4444" />
-          <path d="M365 98 Q420 68 475 102" fill="none" stroke="#18181b" strokeWidth="8" strokeLinecap="round" />
-          <path d="M670 138 L745 142 L745 150 L660 150 Z" fill="#ef4444" />
-          <circle cx="170" cy="130" r="28" fill="#18181b" stroke="#52525b" strokeWidth="4" />
-          <circle cx="170" cy="130" r="10" fill="#ef4444" />
-          <circle cx="605" cy="132" r="26" fill="#18181b" stroke="#52525b" strokeWidth="4" />
-          <circle cx="605" cy="132" r="9" fill="#ef4444" />
-        </svg>
-      </div>
-
-      {/* CTA */}
-      <div className="relative z-10 flex flex-wrap items-center justify-center gap-4">
-        <button
-          onClick={onStart}
-          className="rounded-full bg-red-600 px-8 py-3.5 text-sm font-bold uppercase tracking-widest text-white transition hover:bg-red-500 active:scale-95"
+        <svg
+          viewBox="0 0 600 320"
+          fill="none"
+          className="hp-circuit-svg"
+          aria-hidden="true"
         >
-          Enter the Wind Tunnel →
-        </button>
-        <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-mono text-zinc-400">
-          ~10 MIN INTERACTIVE
-        </span>
+          <path
+            d="M52 246 C88 242, 118 228, 134 196 L158 142 C172 110, 212 96, 250 112 L292 130 C324 144, 344 128, 366 96 L402 52 C432 22, 488 26, 514 66 L546 118 C566 150, 548 192, 508 202 L428 220 C392 228, 362 252, 336 274 C308 298, 256 300, 216 286 L92 262 C64 258, 44 248, 52 246 Z"
+            stroke="currentColor"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+
+        <div className="hp-repeat-mark" aria-hidden="true">
+          {team.chassis}<br />
+          {team.chassis}<br />
+          {team.chassis}
+        </div>
+
+        <header className="hp-topbar">
+          <div className="hp-top-left">
+            <span>F1 Atelier</span>
+            <span className="hp-top-divider" aria-hidden="true" />
+            <span>{team.fullName}</span>
+          </div>
+          <div className="hp-top-right">
+            <span>2026 Season</span>
+            <span className="hp-top-year">{team.chassis}</span>
+          </div>
+        </header>
+
+        <div className="hp-stage">
+          <div className="hp-visual-left" aria-hidden="true">
+            <img
+              key={`${team.id}-front`}
+              src={`${BASE}${team.frontImg}`}
+              alt=""
+              className="hp-main-car"
+              draggable="false"
+              onLoad={onImageLoad}
+            />
+          </div>
+
+          <div className="hp-info-right">
+            <p className="hp-team-line">{team.fullName}</p>
+            <h1 className="hp-chassis-title">{team.chassis}</h1>
+            <p className="hp-tagline">{team.tagline}</p>
+            <div className="hp-actions">
+              <button
+                type="button"
+                className="hp-btn-primary flip-trigger"
+                onClick={onExplore}
+              >
+                <FlipText>Explore legends</FlipText>
+              </button>
+              <button
+                type="button"
+                className="hp-btn-secondary flip-trigger"
+                onClick={onOpenHotlap}
+              >
+                <FlipText>Hotlap trial</FlipText>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="hp-side-car-wrap" aria-hidden="true">
+          <img
+            key={`${team.id}-side`}
+            src={`${BASE}${team.sideImg}`}
+            alt=""
+            className="hp-side-car"
+            draggable="false"
+            onLoad={onImageLoad}
+          />
+        </div>
+
+        <div className="hp-spec-strip" aria-label="2026 Formula 1 specs">
+          {HERO_SPECS.map((item) => (
+            <div key={item.label} className="hp-spec-cell">
+              <span className="hp-spec-val">{item.value}</span>
+              <span className="hp-spec-label">{item.label}</span>
+            </div>
+          ))}
+          <div className="hp-spec-badge">{team.label}</div>
+        </div>
       </div>
     </section>
   );

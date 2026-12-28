@@ -1,0 +1,39 @@
+.liv-dock {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(12, 13, 18, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+}
+
+.liv-label {
+  font-size: 0.72rem;
+  color: #a1a1aa;
+  margin-right: 0.2rem;
+}
+
+.liv-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 140ms ease, border-color 140ms ease;
+}
+
+.liv-swatch:hover {
+  transform: scale(1.12);
+}
+
+.liv-swatch.is-active {
+  border-color: #ffffff;
+  transform: scale(1.12);
+}
