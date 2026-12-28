@@ -534,7 +534,6 @@
   .lb-callout-pill.is-bottom { bottom: 14px; left: 14px; }
   .lb-milestones { grid-template-columns: minmax(0, 1fr); }
 }
-
 @media (max-width: 560px) {
   .lb-dock-track { grid-template-columns: repeat(2, minmax(0, 1fr)); height: auto; }
   .lb-thumb-card { aspect-ratio: 4 / 3; }

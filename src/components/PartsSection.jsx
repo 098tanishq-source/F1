@@ -418,7 +418,7 @@ export default function PartsSection({ setup, onChangeSetup, onDrawerChange }) {
       const y = window.scrollY;
       const dy = y - lastScrollY;
       lastScrollY = y;
-      // Add rotational kick proportional to scroll delta (clamped so huge jumps stay smooth)
+      // Add rotational kick proportional to scroll
       const kick = Math.max(-18, Math.min(18, dy * 0.42));
       boostVel = Math.max(-28, Math.min(28, boostVel + kick));
     };

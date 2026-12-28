@@ -198,7 +198,7 @@ export default function LegendsArchive({ activeId, onSelect, onBlindSolved }) {
       <div className="lb-wrap">
         <div className="lb-header">
           <h2 className="lb-section-title">Driver history</h2>
-          <p className="lb-section-sub">Career totals and WDC records (updated December 2026).</p>
+          <p className="lb-section-sub">Career totals and WDC records.</p>
         </div>
 
         <div className="lb-bento">

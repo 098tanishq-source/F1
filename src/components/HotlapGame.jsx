@@ -7,6 +7,7 @@ import FlipText from './FlipText.jsx';
 const BASE = import.meta.env.BASE_URL;
 const MODEL_URL = `${BASE}models/f1-car.glb`;
 
+
 const TRACKS = {
   spa: {
     id: 'spa',

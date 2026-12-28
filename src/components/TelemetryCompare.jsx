@@ -148,10 +148,7 @@ function yForSpeed(v) {
 
 function computeProfile(spec) {
   const pts = [];
-  // Inflection points synced directly to the plotted speed curve:
-  // Braking: initial deceleration (brakeStart) until just before apex (apexM - 10)
-  // Entry / Exit: centered around minimum apex speed (apexM - 10 to throttleM)
-  // Full Throttle: begins strictly after the apex (throttleM to 260m)
+ 
   const brakeEnd = Math.max(spec.brakeStart + 18, spec.apexM - 10);
 
   for (let d = 0; d <= TOTAL_DIST; d += STEP_M) {

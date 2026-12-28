@@ -64,7 +64,6 @@ export default function PitWallSim({ setup, onChangeCompound, onWin }) {
   const finalGap = rivalLaps[TOTAL_LAPS - 1].total - playerLaps[TOTAL_LAPS - 1].total;
   const playerWon = !sameTyre && finalGap > 0;
 
-  // Map finish progress relative to rival across the horizontal track
   const refTime = rivalNow.total;
   const playerPct = Math.max(4, Math.min(98, (currentLap / TOTAL_LAPS) * 92 + Math.max(-8, Math.min(6, (refTime - playerNow.total) * 0.45))));
   const rivalPct = Math.max(4, Math.min(98, (currentLap / TOTAL_LAPS) * 92));

@@ -34,7 +34,7 @@ export default function LegendsSection() {
   return (
     <section className="max-w-6xl mx-auto px-6 sm:px-12 py-24 border-t border-white/[0.08]">
       <h2 className="font-display text-2xl sm:text-4xl text-white">
-        Drivers who pushed the physics
+        Drivers who changed the game
       </h2>
 
       <div className="mt-10 grid sm:grid-cols-3 gap-5">

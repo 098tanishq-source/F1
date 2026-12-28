@@ -188,9 +188,9 @@ function FloorLab({ rideHeight, onChangeRideHeight }) {
 }
 
 function PowerUnitLab() {
-  const [mode, setMode] = useState('balanced'); // recharge | balanced | boost | overtake
+  const [mode, setMode] = useState('balanced');
   const [speed, setSpeed] = useState(305);
-  const [battery, setBattery] = useState(64); // % of 4 MJ usable window
+  const [battery, setBattery] = useState(64); 
 
   useEffect(() => {
     const id = setInterval(() => {
